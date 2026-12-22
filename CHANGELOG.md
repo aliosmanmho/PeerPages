@@ -6,6 +6,12 @@ entries are kept per phase, which is how the project was built.
 
 ## [Unreleased]
 
+### `doctor` without a data race
+
+Closing a go-nostr v0.52.3 `Relay` races with the library's own writer
+goroutine, so `go test -race` failed in `internal/doctor`. The relay check now
+uses the library's bare connection and does everything in one goroutine.
+
 ## [0.1.1] - 2026-12-22
 
 Reconnecting is faster and more reliable, and the default relays work again.

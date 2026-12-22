@@ -70,6 +70,15 @@ func TestHealthyRelayIsUsable(t *testing.T) {
 	}
 }
 
+// Relays do not order the echo and the "OK"; both orders are healthy.
+func TestEchoBeforeTheOKIsUsable(t *testing.T) {
+	r := checkOne(t, fakerelay.Options{EchoFirst: true})
+
+	if r.Verdict != doctor.VerdictUsable || !r.Published || !r.Echoed {
+		t.Fatalf("the relay should have been usable: %+v", r)
+	}
+}
+
 // THE MOST CRITICAL CASE: the relay accepts the publish with "OK" but
 // never forwards the event to the subscriber. doctor has to catch that
 // silent failure, or signaling does not work and the cause stays

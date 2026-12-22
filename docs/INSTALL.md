@@ -39,7 +39,9 @@ go install github.com/aliosmanmho/PeerPages/agent/cmd/peerpages@latest
 
 The binary lands under `$(go env GOPATH)/bin`; make sure that directory is
 on your PATH. A binary installed this way knows its version too (through
-`runtime/debug`), so `peerpages version` prints the right tag.
+`runtime/debug`): `peerpages version` prints the release tag, or a
+`v0.0.0-<date>-<commit>` pseudo-version while the module has no
+`agent/v*` tag.
 
 > **Why `cmd/peerpages` and not just `…/agent`?** `go install` names the
 > binary after the last element of the path, so `…/PeerPages/agent@latest`

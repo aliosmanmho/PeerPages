@@ -37,3 +37,6 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # The same commit also carries an `agent/v*` tag for the Go
+          # module; goreleaser must not pick that one.
+          GORELEASER_CURRENT_TAG: ${{ github.ref_name }}

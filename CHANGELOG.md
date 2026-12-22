@@ -6,6 +6,20 @@ entries are kept per phase, which is how the project was built.
 
 ## [Unreleased]
 
+### Pre-launch fixes
+
+- **Default relays:** `relay.damus.io` answered 503 on 2026-10-28 and again
+  on 2026-12-22, so `relay.snort.social` takes its place on both the Go and
+  the web side.
+- **README:** it still said the interface was Turkish and that binaries were
+  yet to come; both stopped being true with phase 8 and `v0.1.0`.
+- **Go module tag:** `v0.1.0` is not a version of the nested `agent/` module,
+  so `go install …@latest` resolves to a pseudo-version. The `agent/v*` tag
+  is documented in `CONTRIBUTING.md`, and the release workflow pins the tag
+  goreleaser uses.
+- **Vite** updated for GHSA-p4f5-76q4-ffq7 (the dev server only; the
+  published page is not affected).
+
 ### After the release - a live end-to-end check
 
 A real tunnel against the published page: `doctor` found 3 of 4 relays

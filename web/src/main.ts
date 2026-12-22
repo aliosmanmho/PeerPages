@@ -364,7 +364,12 @@ function waitForIceGathering(pc: RTCPeerConnection): Promise<void> {
   });
 }
 
-/** Releases the open tunnel, the session and the timers. */
+/**
+ * Releases the open tunnel, the session and the timers.
+ *
+ * It does NOT tell the SW: "gone" releases the requests the SW is holding,
+ * so only the caller knows whether that is right or a reconnect is coming.
+ */
 function teardownTunnel(reason: string): void {
   tearingDown = true;
   try {
@@ -373,7 +378,6 @@ function teardownTunnel(reason: string): void {
     if (tunnel) {
       tunnel.close();
       tunnel = null;
-      announceTunnelGone();
     }
     if (peer) {
       peer.close();
@@ -403,12 +407,14 @@ function onTunnelLost(state: string): void {
   if (supervisor) {
     status.step("tunnel", "active");
     // Tell the SW, so requests arriving in this gap wait briefly instead
-    // of getting a 503.
+    // of getting a 503. No "gone" before it: that would release the
+    // requests already waiting, and they would fail with a 502.
     announceTunnelReconnecting();
     supervisor.markLost(state);
     return;
   }
 
+  announceTunnelGone();
   status.step("tunnel", "error");
   sayKey("status.tunnelClosed", { state }, "error");
   if (el.panelConnected) el.panelConnected.hidden = true;

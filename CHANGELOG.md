@@ -41,6 +41,14 @@ and the KB/MB boundaries; 415 TypeScript tests pass. The page was rebuilt
 and published, the live chunk is byte-identical to the local build, and the
 same tunnel now shows `Rate 263 B/s`.
 
+### A request caught by a drop got a 502
+
+When the tunnel dropped, the page told the Service Worker "gone" and then,
+a few milliseconds later, "reconnecting". "Gone" releases the requests the
+worker is holding, so a request already waiting for the reconnect failed
+with a 502 just before the tunnel came back. The page now sends only
+"reconnecting" when it is going to reconnect.
+
 ## [0.1.0] - 2026-10-28
 
 The first release: <https://github.com/aliosmanmho/PeerPages/releases/tag/v0.1.0>

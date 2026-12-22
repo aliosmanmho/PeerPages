@@ -51,6 +51,10 @@ ephemeral pubkey in advance — so it cannot send the first message (it
 would not know who to encrypt to). The decision and its reasoning are in
 `../docs/BRIEF.md` section 8.
 
+The visitor may repeat the offer with the same `sid` until the answer
+arrives, because a relay does not have to store it for an agent that is
+still starting. The agent ignores an `offer` whose `sid` it already has.
+
 ## The payload
 
 The plain text put *inside* NIP-44. It has two forms:

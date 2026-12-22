@@ -148,9 +148,9 @@ export interface NostrAgent {
    *
    * Because the key is the same the peer-id stays the same: the visitor's
    * URL keeps working and the page reconnecting on its own can be
-   * measured.
+   * measured. `gapMs` is how long the agent stays down in between.
    */
-  restart: () => Promise<void>;
+  restart: (gapMs?: number) => Promise<void>;
   process: ChildProcess;
 }
 
@@ -251,10 +251,11 @@ export async function startNostrAgent(opts: NostrAgentOptions): Promise<NostrAge
     visitorURL: urlLine,
     urls,
     output: () => watcher.all(),
-    restart: async () => {
+    restart: async (gapMs = 0) => {
       const dead = new Promise<void>((resolve) => proc.once("exit", () => resolve()));
       proc.kill();
       await dead;
+      if (gapMs > 0) await new Promise((r) => setTimeout(r, gapMs));
 
       watcher = new LineWatcher();
       proc = spawn(bin, args, { cwd: AGENT_DIR, stdio: ["ignore", "pipe", "pipe"] });

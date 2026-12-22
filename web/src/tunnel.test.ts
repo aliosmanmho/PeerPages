@@ -330,3 +330,32 @@ describe("Tunnel", () => {
     expect(tunnel.stats.inflight).toBe(0);
   });
 });
+
+describe("onLost", () => {
+  it("fires once when the channels close under us", () => {
+    const ctrl = new FakeChannel("ctrl");
+    const data = new FakeChannel("data");
+    const tunnel = new Tunnel(asChannel(ctrl), asChannel(data));
+    let lost = 0;
+    tunnel.onLost = () => {
+      lost += 1;
+    };
+    ctrl.close();
+    data.close();
+    expect(lost).toBe(1);
+  });
+
+  it("stays silent when we close the tunnel ourselves", () => {
+    const ctrl = new FakeChannel("ctrl");
+    const data = new FakeChannel("data");
+    const tunnel = new Tunnel(asChannel(ctrl), asChannel(data));
+    let lost = 0;
+    tunnel.onLost = () => {
+      lost += 1;
+    };
+    tunnel.close();
+    ctrl.close();
+    data.close();
+    expect(lost).toBe(0);
+  });
+});

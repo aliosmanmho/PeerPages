@@ -1,0 +1,2 @@
+import{n as e,r as t}from"./base-BV4CjG5j.js";(async function(){let n=document.getElementById(`boot-msg`);if(`serviceWorker`in navigator)try{await navigator.serviceWorker.register(t(`sw.js`),{scope:t(``)})}catch(e){n&&(n.textContent=`Service Worker could not be installed: ${String(e)}`);return}location.replace(e+location.hash)})();
+//# sourceMappingURL=boot-CkfPVtYJ.js.map

@@ -1,18 +1,16 @@
-var e = 1e4, t = 3e3, n = "x-peerpages-ws-shim", r = i("/PeerPages/");
-function i(e) {
-	if (!e || e === "./") return "/";
+var e = 1e4, t = 3e3, n = "x-peerpages-ws-shim", r = function(e) {
 	let t = e;
 	return t.startsWith("/") || (t = `/${t}`), t.endsWith("/") || (t = `${t}/`), t;
-}
+}("/PeerPages/");
 `${r}`;
-function a(e, t = r) {
+function i(e, t = r) {
 	if (!e.startsWith(t)) return !1;
 	let n = e.slice(t.length);
 	return n === "connect" || n === "connect/" || n === "connect/index.html" || n === "sw.js" || n === "favicon.ico" || n === "ws-shim.js" || n.startsWith("assets/");
 }
-var o = "<head", s = "<body";
-function c(e, t) {
-	let n = e.toLowerCase(), r = n.indexOf(o);
+var a = "<head", o = "<body";
+function s(e, t) {
+	let n = e.toLowerCase(), r = n.indexOf(a);
 	if (r >= 0) {
 		let e = n.indexOf(">", r);
 		return e >= 0 ? {
@@ -23,7 +21,7 @@ function c(e, t) {
 			decided: !1
 		};
 	}
-	let i = n.indexOf(s);
+	let i = n.indexOf(o);
 	return i >= 0 ? {
 		offset: i,
 		decided: !0
@@ -35,48 +33,48 @@ function c(e, t) {
 		decided: !1
 	};
 }
-function l(e) {
+function c(e) {
 	let t = new TextEncoder().encode(`<script src="${e}"><\/script>`), n = /* @__PURE__ */ new Uint8Array(), r = !1, i = new TextDecoder("utf-8", { fatal: !1 }), a = (e, a) => {
 		if (r) return;
-		let o = i.decode(n, { stream: !a }), s = c(o, a);
-		if (!s.decided) return;
-		let l = u(n, s.offset, o);
-		e.enqueue(n.subarray(0, l)), e.enqueue(t), e.enqueue(n.subarray(l)), n = /* @__PURE__ */ new Uint8Array(), r = !0;
+		let o = i.decode(n, { stream: !a }), c = s(o, a);
+		if (!c.decided) return;
+		let u = l(n, c.offset, o);
+		e.enqueue(n.subarray(0, u)), e.enqueue(t), e.enqueue(n.subarray(u)), n = /* @__PURE__ */ new Uint8Array(), r = !0;
 	};
 	return new TransformStream({
 		transform(e, t) {
-			r ? t.enqueue(e) : (n = d(n, e), a(t, !1));
+			r ? t.enqueue(e) : (n = u(n, e), a(t, !1));
 		},
 		flush(e) {
 			r || (a(e, !0), !r && n.byteLength > 0 && e.enqueue(n));
 		}
 	});
 }
-function u(e, t, n) {
+function l(e, t, n) {
 	if (t === 0) return 0;
 	let r = n.slice(0, t), i = new TextEncoder().encode(r).byteLength;
 	return Math.min(i, e.byteLength);
 }
-function d(e, t) {
+function u(e, t) {
 	if (e.byteLength === 0) return t;
 	let n = new Uint8Array(e.byteLength + t.byteLength);
 	return n.set(e, 0), n.set(t, e.byteLength), n;
 }
 // src/sw.ts
-var f = new URL(self.registration.scope).pathname, p = null, m = 0, h = 5e3, g = 0, _ = [];
-function v() {
-	let e = _;
-	_ = [];
+var d = new URL(self.registration.scope).pathname, f = null, p = 0, m = 5e3, h = 0, g = [];
+function _() {
+	let e = g;
+	g = [];
 	for (let t of e) t();
 }
-function y(e) {
+function v(e) {
 	return new Promise((t) => {
 		let n = () => {
 			clearTimeout(r), t();
 		}, r = setTimeout(() => {
-			_ = _.filter((e) => e !== n), t();
+			g = g.filter((e) => e !== n), t();
 		}, e);
-		_.push(n);
+		g.push(n);
 	});
 }
 self.addEventListener("install", () => {
@@ -88,25 +86,24 @@ self.addEventListener("install", () => {
 	if (t && typeof t == "object") switch (t.type) {
 		case "bridge-tunnel-ready": {
 			let t = e.source;
-			t && "id" in t && (p = t.id, m = Date.now()), g = 0, v();
+			t && "id" in t && (f = t.id, p = Date.now()), h = 0, _();
 			break;
 		}
 		case "bridge-tunnel-gone":
-			p = null, m = 0, g = 0, v();
+			f = null, h = p = 0, _();
 			break;
 		case "bridge-tunnel-reconnecting":
-			p = null, m = 0, g = Date.now() + 6e4;
+			f = null, p = 0, h = Date.now() + 6e4;
 			break;
 		case "bridge-ws-open": {
 			let n = e.ports[0];
 			if (!n) break;
-			e.waitUntil(b(t.path, t.protos, n));
-			break;
+			e.waitUntil(y(t.path, t.protos, n));
 		}
 	}
 });
-async function b(e, t, n) {
-	let r = await O();
+async function y(e, t, n) {
+	let r = await E();
 	if (!r) n.postMessage({
 		type: "ws-close",
 		code: 1013,
@@ -128,11 +125,11 @@ async function b(e, t, n) {
 }
 self.addEventListener("fetch", (e) => {
 	let t = e.request, n = new URL(t.url);
-	n.origin === self.location.origin && n.pathname.startsWith(f) && (a(n.pathname, f) || e.respondWith(x(t, n)));
+	n.origin === self.location.origin && n.pathname.startsWith(d) && (i(n.pathname, d) || e.respondWith(b(t, n)));
 });
-async function x(n, r) {
-	let i = await O();
-	if (!i && Date.now() < g && (await y(n.mode === "navigate" ? t : e), i = await O()), !i) return n.mode === "navigate" ? Response.redirect(new URL(`${f}connect/`, self.location.origin).toString(), 302) : new Response("peerpages: tunnel is not open\n", {
+async function b(n, r) {
+	let i = await E();
+	if (!i && Date.now() < h && (await v(n.mode === "navigate" ? t : e), i = await E()), !i) return n.mode === "navigate" ? Response.redirect(new URL(`${d}connect/`, self.location.origin).toString(), 302) : new Response("peerpages: tunnel is not open\n", {
 		status: 503,
 		headers: {
 			"content-type": "text/plain; charset=utf-8",
@@ -141,20 +138,21 @@ async function x(n, r) {
 	});
 	let a = null;
 	if (n.method !== "GET" && n.method !== "HEAD") try {
-		a = await C(n);
+		a = await S(n);
 	} catch (e) {
-		return new Response(`peerpages: request body unreadable (${String(e)})\n`, {
+		return new Response(`peerpages: request body unreadable (${String(e)})
+`, {
 			status: 413,
 			headers: { "content-type": "text/plain; charset=utf-8" }
 		});
 	}
-	let o = await w(i, n, r, a);
-	if (o === S && (n.method === "GET" || n.method === "HEAD")) {
-		await y(n.mode === "navigate" ? t : e);
-		let i = await O();
-		i && (o = await w(i, n, r, a));
+	let o = await C(i, n, r, a);
+	if (o === x && (n.method === "GET" || n.method === "HEAD")) {
+		await v(n.mode === "navigate" ? t : e);
+		let i = await E();
+		i && (o = await C(i, n, r, a));
 	}
-	return o === S ? new Response("peerpages: tunnel is not open\n", {
+	return o === x ? new Response("peerpages: tunnel is not open\n", {
 		status: 502,
 		headers: {
 			"content-type": "text/plain; charset=utf-8",
@@ -162,16 +160,16 @@ async function x(n, r) {
 		}
 	}) : o;
 }
-var S = Symbol("retry-tunnel");
-async function C(e) {
+var x = Symbol("retry-tunnel");
+async function S(e) {
 	let t = await e.clone().arrayBuffer();
 	if (t.byteLength === 0) return null;
 	if (t.byteLength > 16777216) throw Error(`body too large: ${t.byteLength} bytes`);
 	return t;
 }
-function w(e, t, n, r) {
+function C(e, t, n, r) {
 	return new Promise((i, a) => {
-		let o = new MessageChannel(), s = !1, c = null, l = !1, u = [], d = new ReadableStream({
+		let o = new MessageChannel(), s = !1, c = null, l = !1, u = [], f = new ReadableStream({
 			start(e) {
 				c = e;
 				for (let t of u) e.enqueue(t);
@@ -191,10 +189,11 @@ function w(e, t, n, r) {
 			if (s) l = !0, c && c.error(Error(e)), o.port1.close();
 			else {
 				if (s = !0, o.port1.close(), t) {
-					i(S);
+					i(x);
 					return;
 				}
-				i(new Response(`peerpages: ${e}\n`, {
+				i(new Response(`peerpages: ${e}
+`, {
 					status: 502,
 					headers: {
 						"content-type": "text/plain; charset=utf-8",
@@ -208,7 +207,7 @@ function w(e, t, n, r) {
 			switch (t.type) {
 				case "res":
 					if (s) return;
-					s = !0, i(T(t, d));
+					s = !0, i(w(t, f));
 					break;
 				case "chunk":
 					p(new Uint8Array(t.data));
@@ -223,7 +222,7 @@ function w(e, t, n, r) {
 		t.headers.forEach((e, t) => {
 			g[t.toLowerCase()] = e;
 		});
-		let _ = `/${n.pathname.slice(f.length)}${n.search}`;
+		let _ = `/${n.pathname.slice(d.length)}${n.search}`;
 		try {
 			e.postMessage({
 				type: "bridge-req",
@@ -237,43 +236,41 @@ function w(e, t, n, r) {
 		}
 	});
 }
-function T(e, t) {
-	let r = new Headers(e.headers), i = r.get(n) === "1";
-	if (r.delete(n), !D(e.status)) return new Response(null, {
+function w(e, t) {
+	var r;
+	let i = new Headers(e.headers), a = i.get(n) === "1";
+	if (i.delete(n), (r = e.status) === 204 || r === 205 || r === 304) return new Response(null, {
 		status: e.status,
-		headers: r
+		headers: i
 	});
-	let a = i && E(r.get("content-type")) ? t.pipeThrough(l(f + "ws-shim.js")) : t;
-	return new Response(a, {
+	let o = a && T(i.get("content-type")) ? t.pipeThrough(c(d + "ws-shim.js")) : t;
+	return new Response(o, {
 		status: e.status,
-		headers: r
+		headers: i
 	});
 }
-function E(e) {
+function T(e) {
 	if (!e) return !1;
 	let t = e.split(";")[0]?.trim().toLowerCase() ?? "";
 	return t === "text/html" || t === "application/xhtml+xml";
 }
-function D(e) {
-	return e !== 204 && e !== 205 && e !== 304;
-}
-async function O() {
-	if (p) {
-		let e = await self.clients.get(p);
+async function E() {
+	if (f) {
+		let e = await self.clients.get(f);
 		if (e) {
-			if (Date.now() - m < h) return e;
-			if (await k(e)) return m = Date.now(), e;
+			if (Date.now() - p < m) return e;
+			if (await D(e)) return p = Date.now(), e;
 		}
-		p = null, m = 0;
+		f = null, p = 0;
 	}
 	let e = await self.clients.matchAll({
 		type: "window",
 		includeUncontrolled: !0
 	});
-	for (let t of e) if (await k(t)) return p = t.id, m = Date.now(), t;
+	for (let t of e) if (await D(t)) return f = t.id, p = Date.now(), t;
 	return null;
 }
-function k(e) {
+function D(e) {
 	return new Promise((t) => {
 		let n = new MessageChannel(), r = setTimeout(() => {
 			n.port1.close(), t(!1);

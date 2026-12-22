@@ -63,10 +63,13 @@ with a 502 just before the tunnel came back. The page now sends only
   waited the full 10 seconds even with the tunnel already back. They now go
   to the active worker directly.
 
-Known and not fixed here: some relays store the "ephemeral" offers and
-replay them. An agent restarted within a minute of several visits can fill
-its session limit with visitors who are gone, and refuse new ones for up to
-30 seconds.
+### Replayed offers no longer fill the session limit
+
+Some relays store the "ephemeral" offers and replay them. An agent
+restarted within a minute of several visits took those visitors for new
+ones, filled its session limit and refused real visitors for up to 30
+seconds. The agent now skips an offer sent more than 10 seconds before it
+started listening; a visitor who is still waiting repeats the offer.
 
 ## [0.1.0] - 2026-10-28
 

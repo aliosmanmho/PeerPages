@@ -45,6 +45,9 @@ func (echoProxy) Serve(_ context.Context, req protocol.Req, _ io.Reader, sink tu
 
 // visitor imitates the visitor side: signaling over Nostr plus WebRTC.
 type visitor struct {
+	// age backdates every event the visitor sends, like a relay replaying
+	// what it stored.
+	age   time.Duration
 	t     *testing.T
 	id    identity.Identity
 	pool  *nostr.Pool
@@ -242,6 +245,7 @@ func (v *visitor) send(msg signaling.Msg) {
 		return
 	}
 	ev := nostr.NewSignalingEvent(v.agent, content)
+	ev.CreatedAt -= gonostr.Timestamp(v.age / time.Second)
 	if err := ev.Sign(v.id.SecretKey); err != nil {
 		v.t.Errorf("signature: %v", err)
 		return
@@ -549,6 +553,52 @@ func TestSessionLimit(t *testing.T) {
 			t.Fatal("no answer should have arrived with the limit passed")
 		}
 	}
+}
+
+// Offers from visitors who are gone, replayed by a relay, must not keep a
+// real visitor out.
+func TestReplayedOffersDoNotFillTheLimit(t *testing.T) {
+	relay, err := fakerelay.Start(fakerelay.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(relay.Close)
+
+	// MaxSessions is 2: without the guard the two stale offers fill it.
+	a := startAgent(t, relay.URL(), "")
+	for range 2 {
+		gone := newVisitor(t, a, "")
+		gone.age = 30 * time.Second
+		gone.offer()
+	}
+
+	v := newVisitor(t, a, "")
+	v.offer()
+	msg, ok := v.nextSignaling(settle)
+	if !ok {
+		t.Fatal("no reply to the new visitor")
+	}
+	if msg.Type == signaling.TypeBye {
+		t.Fatalf("the new visitor was refused: %s", msg.Reason)
+	}
+	if n := a.acceptor.SessionCount(); n != 1 {
+		t.Errorf("SessionCount = %d, expected 1", n)
+	}
+}
+
+// A visitor who is still waiting must be served even when their offer went
+// out just before the agent came up.
+func TestOfferFromJustBeforeTheStartIsAnswered(t *testing.T) {
+	relay, err := fakerelay.Start(fakerelay.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(relay.Close)
+
+	a := startAgent(t, relay.URL(), "")
+	v := newVisitor(t, a, "")
+	v.age = 5 * time.Second
+	v.connect(settle)
 }
 
 // On bye the session closes and the resources are released.

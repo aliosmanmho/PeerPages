@@ -42,6 +42,13 @@ const (
 	// ephemeral events are not stored, so looking far into the past is
 	// pointless.
 	SubscribeBacklog = time.Minute
+	// OfferGrace is how old an offer may be when the subscription starts.
+	//
+	// Some relays store "ephemeral" events anyway and replay them to an
+	// agent that has just started. A visitor who is still waiting repeats
+	// the offer every 3 seconds (web/src/nostr/connect.ts), so an older
+	// one belongs to somebody who is gone and would only hold a slot.
+	OfferGrace = 10 * time.Second
 )
 
 // Subscription supervision (phase 4).
@@ -176,6 +183,10 @@ type Acceptor struct {
 	log *slog.Logger
 	now func() time.Time
 
+	// epochStart is when the current subscription started. Only the Run
+	// goroutine touches it.
+	epochStart time.Time
+
 	seen  *seenSet
 	rate  *rateLimiter
 	codec codec
@@ -307,6 +318,7 @@ func (a *Acceptor) runEpoch(ctx context.Context) error {
 
 	// The filter is rebuilt EVERY epoch: because ephemeral events are not
 	// stored, subscribing with an old `since` buys nothing.
+	a.epochStart = a.now()
 	filter := nostr.SignalingFilter(a.cfg.Identity.PublicKey, a.now().Add(-SubscribeBacklog))
 	events := a.cfg.Pool.Subscribe(subCtx, filter)
 
@@ -488,6 +500,11 @@ func (a *Acceptor) onEvent(ctx context.Context, ev *gonostr.Event) {
 
 	switch msg.Type {
 	case signaling.TypeOffer:
+		if ev.CreatedAt.Time().Before(a.epochStart.Add(-OfferGrace)) {
+			a.log.Debug("an offer from before the start was skipped",
+				slog.String("peer", short), slog.String("sid", msg.SID))
+			return
+		}
 		a.onOffer(ctx, ev.PubKey, msg)
 	case signaling.TypeCandidate:
 		a.onCandidate(ev.PubKey, msg)

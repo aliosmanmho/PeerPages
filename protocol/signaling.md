@@ -206,6 +206,7 @@ The visitor is untrusted (`../docs/BRIEF.md` section 6, principle 4):
 | Remember the event ids seen for a while and refuse repeats | replay |
 | A rate limit per visitor pubkey | spam and resource exhaustion |
 | A concurrent session limit | resource exhaustion |
+| Skip an `offer` more than 10 s older than the agent's subscription | some relays store ephemeral events and replay visitors who are gone |
 | Refuse a `candidate` for an unknown `sid` | state pollution |
 | Size limits on `sdp` and `cand` | memory exhaustion |
 | Shorten pubkeys in the logs | an unnecessary identity trail |

@@ -225,11 +225,10 @@ a bilingual page. The app is live at
 <https://aliosmanmho.github.io/PeerPages/> — the agent prints that URL with your
 peer-id appended, so you do not have to type it.
 
-The first release is out:
-[`v0.1.0`](https://github.com/aliosmanmho/PeerPages/releases/tag/v0.1.0) ships
+The [latest release](https://github.com/aliosmanmho/PeerPages/releases/latest) ships
 binaries for Linux, macOS and Windows on amd64 and arm64, with
-`checksums.txt`. The test suite is 415 TypeScript unit tests, 19 Go packages
-and 39 end-to-end tests on Chromium.
+`checksums.txt`. The test suite is 419 TypeScript unit tests, 19 Go packages
+and 41 end-to-end tests on Chromium.
 
 Contributions: [`CONTRIBUTING.md`](CONTRIBUTING.md). Changes:
 [`CHANGELOG.md`](CHANGELOG.md).

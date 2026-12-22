@@ -102,7 +102,7 @@ the first comment)
 >   visitor when traffic is relayed.
 > - Only Chromium is verified by the test suite. Socket.IO works in manual
 >   testing but isn't covered.
-> - Only `v0.1.0` exists so far, and it has had no use beyond my own
+> - It is at `v0.1.1`, and it has had no use beyond my own
 >   machines.
 >
 > Threat model: https://github.com/aliosmanmho/PeerPages/blob/main/docs/SECURITY.md

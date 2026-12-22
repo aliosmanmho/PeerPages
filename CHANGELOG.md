@@ -6,6 +6,10 @@ entries are kept per phase, which is how the project was built.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-22
+
+Reconnecting is faster and more reliable, and the default relays work again.
+
 ### Pre-launch fixes
 
 - **Default relays:** `relay.damus.io` answered 503 on 2026-10-28 and again

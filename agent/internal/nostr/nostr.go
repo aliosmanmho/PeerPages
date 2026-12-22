@@ -49,13 +49,16 @@ const TagRecipient = "p"
 // call it "broken" — we just stopped defaulting to it. You can pass your
 // own list with `--relay`; `peerpages doctor` says which ones work.
 //
+// wss://relay.damus.io was replaced by wss://relay.snort.social on
+// 2026-12-22: it answered 503 both then and on 2026-10-28.
+//
 // BRIEF asks for at least 3; we keep four so that losing one still leaves
 // 3.
 var DefaultRelays = []string{
 	"wss://nos.lol",
 	"wss://relay.primal.net",
 	"wss://nostr.mom",
-	"wss://relay.damus.io",
+	"wss://relay.snort.social",
 }
 
 // Config is the pool configuration.

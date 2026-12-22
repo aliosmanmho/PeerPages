@@ -152,8 +152,9 @@ The rules:
 - The default relay list (the user can change it with `--relay` or
   `?relay=`), **verified live in phase 2 with `peerpages doctor`**:
   `wss://nos.lol`, `wss://relay.primal.net`, `wss://nostr.mom`,
-  `wss://relay.damus.io` (all four accepted an ephemeral kind 25050 event
-  and delivered it to the subscriber). `wss://relay.nostr.band` was
+  `wss://relay.snort.social` (all four accepted an ephemeral kind 25050
+  event and delivered it to the subscriber; Snort replaced
+  `wss://relay.damus.io` on 2026-12-22, which kept answering 503). `wss://relay.nostr.band` was
   dropped from the list: the WebSocket handshake timed out from the
   development network. We keep four so that losing one still leaves 3.
   `doctor` marks relays that want NIP-42 auth and we skip them.

@@ -26,7 +26,7 @@ export const TAG_RECIPIENT = "p";
 /**
  * Default relay list.
  *
- * Verified live with `peerpages doctor` on 2026-10-26: all four connected,
+ * Verified live with `peerpages doctor` on 2026-12-22: all four connected,
  * accepted an ephemeral kind 25050 event and delivered it back to the
  * subscriber. Must stay the SAME as `DefaultRelays` on the Go side.
  */
@@ -34,7 +34,7 @@ export const DEFAULT_RELAYS = [
   "wss://nos.lol",
   "wss://relay.primal.net",
   "wss://nostr.mom",
-  "wss://relay.damus.io",
+  "wss://relay.snort.social",
 ];
 
 export class RelayError extends Error {

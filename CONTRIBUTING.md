@@ -85,6 +85,10 @@ before it is left as it is.
   Pushing a tag runs `.github/workflows/release.yml`, and goreleaser
   opens the release as a **draft** — the notes are reviewed by hand and
   then published.
+- The Go module lives in `agent/`, so Go ignores the plain tag. For
+  `go install …@latest` to resolve to a release, push a second tag on the
+  same commit: `agent/v<major>.<minor>.<patch>`. It does not trigger the
+  release workflow.
 - The version information is injected with `-ldflags -X`; in a binary
   installed with `go install` the `runtime/debug` fallback takes over
   (`agent/internal/version`).

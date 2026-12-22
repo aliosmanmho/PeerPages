@@ -97,6 +97,61 @@ test.describe("phase 4 — the tunnel recovers on its own", () => {
     }
   });
 
+  // WebRTC only reports "disconnected" after about 5 seconds, but the data
+  // channels close at once when the agent exits.
+  test("the page notices at once that the agent exited", async ({ context }) => {
+    const relay = await startFakeRelay();
+    const agent = await startNostrAgent({
+      targetURL: site.url,
+      relayURLs: [relay.url],
+      appURL: APP_URL,
+    });
+
+    try {
+      const page = await openVisitorTab(context, agent, relay);
+      await expectTunnelOpen(page);
+
+      agent.process.kill();
+      await page.waitForFunction(() => window.__peerpages?.connState() === "reconnecting", null, {
+        timeout: 2_500,
+      });
+      await page.close();
+    } finally {
+      agent.stop();
+      relay.stop();
+    }
+  });
+
+  // The first offer goes out while the agent is still down and the relay
+  // does not store it. Without repeating the offer the page would sit out
+  // the whole 30-second answer timeout.
+  test("an agent that comes back late is reached without waiting for the timeout", async ({
+    context,
+  }) => {
+    const relay = await startFakeRelay();
+    const agent = await startNostrAgent({
+      targetURL: site.url,
+      relayURLs: [relay.url],
+      appURL: APP_URL,
+    });
+
+    try {
+      const page = await openVisitorTab(context, agent, relay);
+      await expectTunnelOpen(page);
+
+      await agent.restart(4_000);
+      const back = Date.now();
+      await page.waitForFunction(() => (window.__peerpages?.reconnects() ?? 0) > 0, null, {
+        timeout: 10_000,
+      });
+      console.log(`MEASURED reconnect after the agent came back: ${Date.now() - back} ms`);
+      await page.close();
+    } finally {
+      agent.stop();
+      relay.stop();
+    }
+  });
+
   // On a drop the manual signaling panel must NOT open, and the screen
   // has to say what happened: the old behaviour said "you can create a
   // new offer".

@@ -27,6 +27,15 @@ import {
 /** Upper bound while waiting for the agent's answer (BRIEF phase 2: 30 s). */
 export const ANSWER_TIMEOUT_MS = 30_000;
 
+/**
+ * How often the offer is repeated until the agent answers.
+ *
+ * While the agent restarts nobody is listening, and a relay does not have
+ * to store ephemeral events, so a single offer can be lost. The agent
+ * ignores a second offer with the same sid.
+ */
+export const OFFER_RESEND_MS = 3_000;
+
 /** Upper bound for the channels to open. */
 export const CHANNELS_TIMEOUT_MS = 60_000;
 
@@ -190,20 +199,30 @@ export async function connectToAgent(opts: ConnectOptions): Promise<ConnectResul
     // A target name, if there is one, rides in the offer; otherwise the
     // field is not sent at all and the agent falls back to its default
     // (protocol/signaling.md).
-    await send(
-      target.target
-        ? { t: "offer", sid, sdp: localSDP, target: target.target }
-        : { t: "offer", sid, sdp: localSDP },
-    );
+    const offerMsg = (sdp: string): SignalingMsg =>
+      target.target ? { t: "offer", sid, sdp, target: target.target } : { t: "offer", sid, sdp };
+    await send(offerMsg(localSDP));
 
     stage("answer");
-    const answerSDP = await withDeadline(
-      answerArrived.promise,
-      ANSWER_TIMEOUT_MS,
-      new ConnectError(
-        "The agent did not answer. Is the agent running? (or the relays are unreachable)",
-      ),
-    );
+    // The repeat carries the candidates gathered since: the trickled ones
+    // were lost together with the first offer.
+    const resend = setInterval(() => {
+      void send(offerMsg(pc.localDescription?.sdp ?? localSDP)).catch(() => {
+        // Best effort: the answer timeout still bounds the wait.
+      });
+    }, OFFER_RESEND_MS);
+    let answerSDP: string;
+    try {
+      answerSDP = await withDeadline(
+        answerArrived.promise,
+        ANSWER_TIMEOUT_MS,
+        new ConnectError(
+          "The agent did not answer. Is the agent running? (or the relays are unreachable)",
+        ),
+      );
+    } finally {
+      clearInterval(resend);
+    }
     await pc.setRemoteDescription({ type: "answer", sdp: answerSDP });
 
     stage("ice");

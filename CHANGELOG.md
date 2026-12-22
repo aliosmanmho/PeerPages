@@ -49,6 +49,25 @@ worker is holding, so a request already waiting for the reconnect failed
 with a 502 just before the tunnel came back. The page now sends only
 "reconnecting" when it is going to reconnect.
 
+### A drop is noticed at once
+
+- The page waited for WebRTC to report "disconnected", about 5 seconds
+  after the agent exited. It now reacts when the data channels close. With
+  an agent that restarts right away, reconnecting went from 6.1 s to 1.0 s
+  (loopback, a fake relay).
+- The offer is repeated every 3 seconds until the agent answers, with the
+  candidates gathered since. An offer sent while the agent was down could
+  be lost, and the page then waited out the 30-second answer timeout.
+- On a first visit the page can stay uncontrolled by the Service Worker,
+  and its "ready" and "reconnecting" messages went nowhere: a held request
+  waited the full 10 seconds even with the tunnel already back. They now go
+  to the active worker directly.
+
+Known and not fixed here: some relays store the "ephemeral" offers and
+replay them. An agent restarted within a minute of several visits can fill
+its session limit with visitors who are gone, and refuse new ones for up to
+30 seconds.
+
 ## [0.1.0] - 2026-10-28
 
 The first release: <https://github.com/aliosmanmho/PeerPages/releases/tag/v0.1.0>

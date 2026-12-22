@@ -11,6 +11,7 @@ import type {
   BridgeRequest,
   BridgeResponse,
   BridgeToPage,
+  BridgeToWorker,
   BridgeWsOpenForward,
   WsPortToPage,
   WsPortToShim,
@@ -34,6 +35,10 @@ export interface BridgeHooks {
  */
 export function installBridge(getTunnel: () => Tunnel | null, hooks: BridgeHooks = {}): void {
   if (!("serviceWorker" in navigator)) return;
+
+  void navigator.serviceWorker.ready.then((reg) => {
+    registration = reg;
+  });
 
   navigator.serviceWorker.addEventListener("message", (event: MessageEvent) => {
     const msg = event.data as BridgeToPage | undefined;
@@ -67,14 +72,29 @@ export function installBridge(getTunnel: () => Tunnel | null, hooks: BridgeHooks
   });
 }
 
+/** The active registration, once there is one. */
+let registration: ServiceWorkerRegistration | null = null;
+
+/**
+ * Sends the SW a message even when this page is not controlled by it.
+ *
+ * On a first visit the page can load before the SW claims it and then stay
+ * uncontrolled. Going through `controller` alone dropped every message
+ * silently, and held requests waited out their full time limit.
+ */
+function announce(msg: BridgeToWorker): void {
+  const worker = navigator.serviceWorker?.controller ?? registration?.active;
+  worker?.postMessage(msg);
+}
+
 /** The page registering itself as the tunnel owner. */
 export function announceTunnelReady(): void {
-  navigator.serviceWorker?.controller?.postMessage({ type: "bridge-tunnel-ready" });
+  announce({ type: "bridge-tunnel-ready" });
 }
 
 /** Tells the SW the tunnel has closed. */
 export function announceTunnelGone(): void {
-  navigator.serviceWorker?.controller?.postMessage({ type: "bridge-tunnel-gone" });
+  announce({ type: "bridge-tunnel-gone" });
 }
 
 /**
@@ -85,7 +105,7 @@ export function announceTunnelGone(): void {
  * the moment the tunnel drops.
  */
 export function announceTunnelReconnecting(): void {
-  navigator.serviceWorker?.controller?.postMessage({ type: "bridge-tunnel-reconnecting" });
+  announce({ type: "bridge-tunnel-reconnecting" });
 }
 
 /**

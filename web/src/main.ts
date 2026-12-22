@@ -302,6 +302,7 @@ async function makeOffer(): Promise<void> {
     void bothOpen
       .then(() => {
         tunnel = new Tunnel(ctrl, data);
+        tunnel.onLost = () => onTunnelLost("closed");
         announceTunnelReady();
         status.step("tunnel", "done");
         sayKey("status.tunnelOpen", undefined, "ok");
@@ -779,6 +780,7 @@ async function openNostrSession(): Promise<void> {
   iceRoute = "unknown";
 
   tunnel = new Tunnel(session.ctrl, session.data);
+  tunnel.onLost = () => onTunnelLost("closed");
   announceTunnelReady();
   status.step("tunnel", "done");
   sayKey("status.tunnelOpen", undefined, "ok");

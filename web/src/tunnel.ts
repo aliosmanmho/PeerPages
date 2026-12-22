@@ -207,6 +207,12 @@ export class Tunnel {
   /** The `hello` message from the agent (target list), once it arrives. */
   hello: Extract<CtrlMsg, { t: "hello" }> | null = null;
 
+  /**
+   * Called once when the channels close under us; NOT when `close()` was
+   * called. WebRTC reports the same drop only seconds later.
+   */
+  onLost: (() => void) | null = null;
+
   constructor(ctrl: RTCDataChannel, data: RTCDataChannel) {
     this.ctrl = ctrl;
     this.data = data;
@@ -222,7 +228,9 @@ export class Tunnel {
     });
 
     const onClose = () => {
+      if (this.closed) return;
       this.closeAll(new TunnelError("tunnel closed"));
+      this.onLost?.();
     };
     this.ctrl.addEventListener("close", onClose);
     this.data.addEventListener("close", onClose);

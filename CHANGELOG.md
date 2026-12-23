@@ -6,6 +6,11 @@ entries are kept per phase, which is how the project was built.
 
 ## [Unreleased]
 
+### Link preview
+
+A shared PeerPages link now shows a title, a description and an image
+(`web/public/og.png`, made from `docs/img/social.html`).
+
 ### The Go linter passes again
 
 - golangci-lint reported 86 findings and CI used an action version that does

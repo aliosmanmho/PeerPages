@@ -202,7 +202,7 @@ func Save(path string, id Identity) error {
 	// MkdirAll does not change the permissions of an existing directory;
 	// narrow them explicitly.
 	if runtime.GOOS != "windows" {
-		_ = os.Chmod(dir, keyDirMode)
+		_ = os.Chmod(dir, keyDirMode) //nolint:gosec // a directory needs its x bit
 		_ = os.Chmod(path, keyFileMode)
 	}
 	return nil

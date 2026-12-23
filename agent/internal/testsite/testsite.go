@@ -32,7 +32,7 @@ const BigFileSize = 5 * 1024 * 1024
 // Being deterministic matters: the e2e test compares the sha256 of the
 // file it downloaded against the expected one.
 func bigPattern(i int64) byte {
-	return byte((i*31 + 7) % 256)
+	return byte((i*31 + 7) % 256) //nolint:gosec // always 0-255
 }
 
 // GenerateBig generates the large file. If the file is already the right
@@ -44,7 +44,7 @@ func GenerateBig(dir string) (path string, created bool, err error) {
 		return path, false, nil
 	}
 
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, 0o750); err != nil {
 		return "", false, fmt.Errorf("the directory could not be created: %w", err)
 	}
 

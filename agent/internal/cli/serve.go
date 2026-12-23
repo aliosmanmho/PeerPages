@@ -38,14 +38,14 @@ const (
 //
 // Why a flag is not the only way: command line arguments are visible to
 // other users in `ps` output and in Task Manager.
-const envTURNPass = "PEERPAGES_TURN_PASS"
+const envTURNPass = "PEERPAGES_TURN_PASS" //nolint:gosec // a variable name, not a secret
 
 // envCloudflareToken is the environment variable for the Cloudflare TURN
 // API token.
 //
 // THIS is the primary way: the token is a long-lived secret and should not
 // sit on a command line.
-const envCloudflareToken = "PEERPAGES_CF_TURN_TOKEN"
+const envCloudflareToken = "PEERPAGES_CF_TURN_TOKEN" //nolint:gosec // a variable name, not a secret
 
 // ServeConfig is the validated configuration of the serve command.
 type ServeConfig struct {

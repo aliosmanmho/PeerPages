@@ -51,9 +51,11 @@ jobs:
           cache-dependency-path: agent/go.sum
       - run: gofmt -l . | tee /dev/stderr | (! read)
       - run: go vet ./...
-      - uses: golangci/golangci-lint-action@v6
+      - uses: golangci/golangci-lint-action@v10
         with:
-          version: latest
+          # Pinned: a new release brings new rules, which would turn CI
+          # red without any change here.
+          version: v2.16
           working-directory: agent
       - run: go test ./... -race
 

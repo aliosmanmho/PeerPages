@@ -62,7 +62,6 @@ type visitor struct {
 	data   *webrtc.DataChannel
 	events <-chan gonostr.RelayEvent
 
-	mu     sync.Mutex
 	ctrlCh chan protocol.Msg
 	ready  chan struct{}
 	once   sync.Once
@@ -283,10 +282,10 @@ func (v *visitor) nextSignaling(d time.Duration) (signaling.Msg, bool) {
 			if !ok {
 				return signaling.Msg{}, false
 			}
-			if ev.Event == nil || ev.Event.PubKey != v.agent {
+			if ev.Event == nil || ev.PubKey != v.agent {
 				continue
 			}
-			payload, err := nostr.Decrypt(v.id.SecretKey, v.agent, ev.Event.Content)
+			payload, err := nostr.Decrypt(v.id.SecretKey, v.agent, ev.Content)
 			if err != nil {
 				continue
 			}

@@ -54,7 +54,7 @@ const (
 // Subscription supervision (phase 4).
 const (
 	// ResubscribeMin is the shortest wait before resubscribing.
-	ResubscribeMin = time.Second
+	ResubscribeMin = time.Second //nolint:revive // Min is "minimum" here, not minutes
 	// ResubscribeMax is the upper bound of the backoff.
 	ResubscribeMax = time.Minute
 	// epochHealthy: a subscription that lives longer than this counts as
@@ -528,7 +528,7 @@ func (a *Acceptor) onOffer(ctx context.Context, peerPub string, msg signaling.Ms
 	if !ok {
 		a.log.Warn("unknown target, offer refused",
 			slog.String("peer", short), slog.String("target", msg.Target))
-		a.publish(ctx, peerPub, signaling.Msg{
+		a.publishOrLog(ctx, peerPub, signaling.Msg{
 			Type: signaling.TypeBye, SID: msg.SID, Reason: "unknown-target",
 		})
 		return
@@ -545,7 +545,7 @@ func (a *Acceptor) onOffer(ctx context.Context, peerPub string, msg signaling.Ms
 		a.mu.Unlock()
 		a.log.Warn("session limit exceeded, offer refused",
 			slog.String("peer", short), slog.Int("limit", a.cfg.MaxSessions))
-		a.publish(ctx, peerPub, signaling.Msg{
+		a.publishOrLog(ctx, peerPub, signaling.Msg{
 			Type: signaling.TypeBye, SID: msg.SID, Reason: "too-many-sessions",
 		})
 		return
@@ -564,7 +564,7 @@ func (a *Acceptor) onOffer(ctx context.Context, peerPub string, msg signaling.Ms
 		a.log.Warn("the session could not be set up",
 			slog.String("peer", short), slog.String("err", err.Error()))
 		a.dropSession(msg.SID)
-		a.publish(ctx, peerPub, signaling.Msg{
+		a.publishOrLog(ctx, peerPub, signaling.Msg{
 			Type: signaling.TypeBye, SID: msg.SID, Reason: "setup-failed",
 		})
 	}
@@ -653,7 +653,7 @@ func (a *Acceptor) startSession(
 			// leaving mid empty we use the defined value.
 			mid = "0"
 		}
-		a.publish(sessCtx, peerPub, signaling.Msg{
+		a.publishOrLog(sessCtx, peerPub, signaling.Msg{
 			Type:      signaling.TypeCandidate,
 			SID:       offerMsg.SID,
 			Candidate: c.Candidate,
@@ -822,6 +822,18 @@ func (a *Acceptor) closeAll() {
 		if vs.sess != nil {
 			_ = vs.sess.Close()
 		}
+	}
+}
+
+// publishOrLog is for messages nobody waits on (a refusal, a candidate): a
+// failure does not stop anything, but it must not vanish either. A
+// cancelled ctx means the session or the agent is closing, not a failure.
+func (a *Acceptor) publishOrLog(ctx context.Context, peerPub string, msg signaling.Msg) {
+	if err := a.publish(ctx, peerPub, msg); err != nil && ctx.Err() == nil {
+		a.log.Warn("a signaling message could not be sent",
+			slog.String("peer", nostr.ShortPubKey(peerPub)),
+			slog.String("type", string(msg.Type)),
+			slog.String("err", err.Error()))
 	}
 }
 

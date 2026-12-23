@@ -94,6 +94,7 @@ type bucket struct {
 	count int
 }
 
+//nolint:unparam // the window is spelled out next to the burst on purpose
 func newRateLimiter(window time.Duration, burst int, now func() time.Time) *rateLimiter {
 	if now == nil {
 		now = time.Now

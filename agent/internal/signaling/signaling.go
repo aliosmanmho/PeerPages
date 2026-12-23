@@ -220,12 +220,12 @@ func (m Msg) Validate() error {
 	}
 }
 
-func checkLen(label, value string, max int) error {
+func checkLen(label, value string, limit int) error {
 	if value == "" {
 		return errf(CodeBadField, "%s must not be empty", label)
 	}
-	if len(value) > max {
-		return errf(CodeBadField, "%s may be at most %d bytes, got: %d", label, max, len(value))
+	if len(value) > limit {
+		return errf(CodeBadField, "%s may be at most %d bytes, got: %d", label, limit, len(value))
 	}
 	return nil
 }
@@ -370,7 +370,7 @@ func intField(raw json.RawMessage, label string) (int, *Error) {
 	// first check the token really is a number (we hit the same bug in
 	// the ctrl parser in phase 1).
 	t := strings.TrimLeft(string(raw), " \t\r\n")
-	if t == "" || !(t[0] == '-' || (t[0] >= '0' && t[0] <= '9')) {
+	if t == "" || (t[0] != '-' && (t[0] < '0' || t[0] > '9')) {
 		return 0, errf(CodeBadField, "%s must be an integer, got: %s", label, raw)
 	}
 	var n json.Number

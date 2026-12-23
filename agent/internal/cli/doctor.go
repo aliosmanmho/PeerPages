@@ -77,9 +77,9 @@ verdict and the TURN result.`,
 			if turnPassword == "" {
 				turnPassword = os.Getenv(envTURNPass)
 			}
-			cfApiToken := cfToken
-			if cfApiToken == "" {
-				cfApiToken = os.Getenv(envCloudflareToken)
+			cfAPIToken := cfToken
+			if cfAPIToken == "" {
+				cfAPIToken = os.Getenv(envCloudflareToken)
 			}
 
 			iceCfg := ice.Config{STUN: stuns, TURN: turns, User: turnUser, Pass: turnPassword}
@@ -88,7 +88,7 @@ verdict and the TURN result.`,
 			// copy credentials by hand.
 			if cfKeyID != "" {
 				creds, cerr := ice.FetchCredentials(ctx, ice.CloudflareOptions{
-					KeyID: cfKeyID, Token: cfApiToken,
+					KeyID: cfKeyID, Token: cfAPIToken,
 				})
 				if cerr != nil {
 					return cerr

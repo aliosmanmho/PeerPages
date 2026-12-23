@@ -236,7 +236,7 @@ func printStatusLines(
 		line := fmt.Sprintf("[status] relays %d/%d | sessions %d | requests %d (success %d, errors %d) | in %s | out %s",
 			healthy, total,
 			acceptor.SessionCount(), t.Requests, t.Success, t.Errors,
-			size.Format(int64(t.BytesIn)), size.Format(int64(t.BytesOut)))
+			size.Format(int64(t.BytesIn)), size.Format(int64(t.BytesOut))) //nolint:gosec // byte counters, far below 2^63
 		if line == last {
 			continue
 		}

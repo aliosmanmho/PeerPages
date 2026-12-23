@@ -147,15 +147,34 @@ type Hello struct {
 	Auth    AuthMode
 }
 
-func (Req) Type() string     { return "req" }
-func (Res) Type() string     { return "res" }
-func (End) Type() string     { return "end" }
-func (Abort) Type() string   { return "abort" }
-func (Ping) Type() string    { return "ping" }
-func (Pong) Type() string    { return "pong" }
-func (Hello) Type() string   { return "hello" }
-func (WSOpen) Type() string  { return "ws-open" }
-func (WSOk) Type() string    { return "ws-ok" }
+// Type is the wire name of Req.
+func (Req) Type() string { return "req" }
+
+// Type is the wire name of Res.
+func (Res) Type() string { return "res" }
+
+// Type is the wire name of End.
+func (End) Type() string { return "end" }
+
+// Type is the wire name of Abort.
+func (Abort) Type() string { return "abort" }
+
+// Type is the wire name of Ping.
+func (Ping) Type() string { return "ping" }
+
+// Type is the wire name of Pong.
+func (Pong) Type() string { return "pong" }
+
+// Type is the wire name of Hello.
+func (Hello) Type() string { return "hello" }
+
+// Type is the wire name of WSOpen.
+func (WSOpen) Type() string { return "ws-open" }
+
+// Type is the wire name of WSOk.
+func (WSOk) Type() string { return "ws-ok" }
+
+// Type is the wire name of WSClose.
 func (WSClose) Type() string { return "ws-close" }
 
 // Canonical is the canonical serialization: key order fixed per type, no
@@ -333,7 +352,7 @@ func writeJSONString(b *strings.Builder, s string) {
 		default:
 			switch {
 			case r < 0x20:
-				b.WriteString(fmt.Sprintf(`\u%04x`, r))
+				fmt.Fprintf(b, `\u%04x`, r)
 			case r == utf8.RuneError:
 				// Invalid UTF-8: it shows up as U+FFFD on the JS side too.
 				b.WriteRune(utf8.RuneError)

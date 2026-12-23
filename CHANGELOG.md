@@ -6,6 +6,15 @@ entries are kept per phase, which is how the project was built.
 
 ## [Unreleased]
 
+### The Go linter passes again
+
+- golangci-lint reported 86 findings and CI used an action version that does
+  not support golangci-lint v2. Both are fixed, and the linter is pinned.
+- A refusal or a candidate the agent cannot send is now logged; the error was
+  dropped before.
+- The recipient of an event is read from the exact `p` tag. Before, any tag
+  whose name merely starts with a p matched.
+
 ### `doctor` without a data race
 
 Closing a go-nostr v0.52.3 `Relay` races with the library's own writer

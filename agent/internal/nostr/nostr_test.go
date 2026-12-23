@@ -386,3 +386,13 @@ func TestNewPoolValidation(t *testing.T) {
 		t.Errorf("the duplicates have to be removed: %v", got)
 	}
 }
+
+// Only the exact "p" tag names the recipient, not one that merely starts
+// with a p.
+func TestRecipientIgnoresTagsThatStartWithP(t *testing.T) {
+	ev := &gonostr.Event{Tags: gonostr.Tags{{"proxy", "wrong"}, {"p", "right"}}}
+
+	if got, ok := nostr.RecipientOf(ev); !ok || got != "right" {
+		t.Errorf("the recipient is %q (%v), expected %q", got, ok, "right")
+	}
+}

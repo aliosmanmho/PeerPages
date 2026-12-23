@@ -100,6 +100,7 @@ func (d *Dialer) Dial(ctx context.Context, open protocol.WSOpen) (tunnel.WSConn,
 	hsCtx, cancel := context.WithTimeout(ctx, d.cfg.HandshakeTimeout)
 	defer cancel()
 
+	//nolint:bodyclose // the library: "You never need to close resp.Body yourself"
 	conn, resp, err := websocket.Dial(hsCtx, wsURL.String(), &websocket.DialOptions{
 		Subprotocols: open.Protos,
 		// Origin: local servers (Vite, Socket.IO) check Origin and would

@@ -110,6 +110,7 @@ func TestWSEchoEndpoint(t *testing.T) {
 	defer cancel()
 
 	wsURL := "ws" + strings.TrimPrefix(srv.URL, "http") + "/ws?proto=json"
+	//nolint:bodyclose // the library: "You never need to close resp.Body yourself"
 	c, _, err := websocket.Dial(ctx, wsURL, &websocket.DialOptions{
 		Subprotocols: []string{"json"},
 	})
@@ -153,6 +154,7 @@ func TestWSServerInitiatedClose(t *testing.T) {
 	defer cancel()
 
 	wsURL := "ws" + strings.TrimPrefix(srv.URL, "http") + "/ws?close=4002&reason=bitti"
+	//nolint:bodyclose // the library: "You never need to close resp.Body yourself"
 	c, _, err := websocket.Dial(ctx, wsURL, nil)
 	if err != nil {
 		t.Fatal(err)

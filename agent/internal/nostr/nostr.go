@@ -368,11 +368,11 @@ func RecipientOf(ev *gonostr.Event) (string, bool) {
 	if ev == nil {
 		return "", false
 	}
-	tag := ev.Tags.GetFirst([]string{TagRecipient})
-	if tag == nil || len(*tag) < 2 {
+	tag := ev.Tags.Find(TagRecipient)
+	if len(tag) < 2 {
 		return "", false
 	}
-	return (*tag)[1], true
+	return tag[1], true
 }
 
 // ShortPubKey is a shortened pubkey for logs (in the spirit of security

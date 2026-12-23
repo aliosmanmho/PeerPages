@@ -185,7 +185,7 @@ func TestFilterRefreshedEachEpoch(t *testing.T) {
 	if first.Since == nil || second.Since == nil {
 		t.Fatal("the filter has no since")
 	}
-	if !(*second.Since > *first.Since) {
+	if *second.Since <= *first.Since {
 		t.Errorf("the second since (%d) has to be larger than the first (%d)", *second.Since, *first.Since)
 	}
 }

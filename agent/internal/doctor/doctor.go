@@ -22,7 +22,9 @@
 package doctor
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"log/slog"
 	"net"
@@ -265,12 +267,15 @@ func checkRelay(ctx context.Context, raw string, log *slog.Logger, opts Options)
 	defer cancelConnect()
 
 	started := time.Now()
-	relay, err := gonostr.RelayConnect(connectCtx, normalized)
+	// The bare connection, NOT gonostr.Relay: closing a Relay races with its
+	// own writer goroutine, which sets Connection to nil without a lock
+	// (go-nostr v0.52.3). Here one goroutine reads, writes and closes.
+	conn, err := gonostr.NewConnection(connectCtx, normalized, nil, nil)
 	if err != nil {
 		report.Err = fmt.Sprintf("connection: %v", err)
 		return report
 	}
-	defer func() { _ = relay.Close() }()
+	defer func() { _ = conn.Close() }()
 
 	report.Connected = true
 	report.ConnectMs = msSince(started)
@@ -292,20 +297,30 @@ func checkRelay(ctx context.Context, raw string, log *slog.Logger, opts Options)
 	echoCtx, cancelEcho := context.WithTimeout(ctx, opts.EchoTimeout)
 	defer cancelEcho()
 
-	filter := nostr.SignalingFilter(pub, time.Now().Add(-time.Minute))
-	sub, err := relay.Subscribe(echoCtx, gonostr.Filters{filter})
-	if err != nil {
+	const subID = "peerpages-doctor"
+	req := gonostr.ReqEnvelope{
+		SubscriptionID: subID,
+		Filters:        gonostr.Filters{nostr.SignalingFilter(pub, time.Now().Add(-time.Minute))},
+	}
+	if err := writeEnvelope(echoCtx, conn, req); err != nil {
 		report.Err = fmt.Sprintf("subscription: %v", err)
 		return report
 	}
-	defer sub.Unsub()
 
 	// Wait for the EOSE: it means the subscription really is up.
-	select {
-	case <-sub.EndOfStoredEvents:
-	case <-echoCtx.Done():
-		report.Err = "the subscription could not be established (no EOSE)"
-		return report
+	for up := false; !up; {
+		env, err := readEnvelope(echoCtx, conn)
+		if err != nil {
+			report.Err = "the subscription could not be established (no EOSE)"
+			return report
+		}
+		switch e := env.(type) {
+		case *gonostr.EOSEEnvelope:
+			up = string(*e) == subID
+		case *gonostr.ClosedEnvelope:
+			report.Err = fmt.Sprintf("subscription: %s", e.Reason)
+			return report
+		}
 	}
 
 	// We send it to ourselves: it does not get mixed up with anyone
@@ -317,43 +332,94 @@ func checkRelay(ctx context.Context, raw string, log *slog.Logger, opts Options)
 	}
 
 	publishStarted := time.Now()
-	if err := relay.Publish(echoCtx, ev); err != nil {
+	if err := writeEnvelope(echoCtx, conn, gonostr.EventEnvelope{Event: ev}); err != nil {
 		report.Verdict = VerdictRejected
 		report.Err = fmt.Sprintf("publish: %v", err)
 		return report
 	}
-	report.Published = true
-	report.PublishMs = msSince(publishStarted)
 
-	echoStarted := time.Now()
-	for {
-		select {
-		case got, ok := <-sub.Events:
-			if !ok {
-				report.Verdict = VerdictDropsEphemeral
-				report.Err = "the subscription closed and the event never came back"
+	// The echo can arrive BEFORE the OK: relays do not order the two.
+	var echoStarted time.Time
+	for !report.Published || !report.Echoed {
+		env, err := readEnvelope(echoCtx, conn)
+		if err != nil {
+			if !report.Published {
+				if ctxErr := echoCtx.Err(); ctxErr != nil {
+					err = ctxErr
+				}
+				report.Verdict = VerdictRejected
+				report.Err = fmt.Sprintf("publish: %v", err)
 				return report
 			}
-			if got == nil || got.ID != ev.ID {
-				continue // baska bir event; bizimkini beklemeye devam
-			}
-			report.Echoed = true
-			report.EchoMs = msSince(echoStarted)
-			report.Verdict = VerdictUsable
-			log.Debug("relay usable",
-				slog.String("relay", normalized),
-				slog.Float64("echo_ms", report.EchoMs))
-			return report
-
-		case <-echoCtx.Done():
 			// The publish was accepted but the event never reached the
 			// subscriber: the relay drops ephemeral events (BRIEF section
 			// 8).
 			report.Verdict = VerdictDropsEphemeral
 			report.Err = fmt.Sprintf("the event did not come back within %s", opts.EchoTimeout)
+			if echoCtx.Err() == nil {
+				report.Err = "the connection closed and the event never came back"
+			}
 			return report
 		}
+
+		switch e := env.(type) {
+		case *gonostr.OKEnvelope:
+			if e.EventID != ev.ID {
+				continue
+			}
+			if !e.OK {
+				report.Verdict = VerdictRejected
+				report.Err = fmt.Sprintf("publish: msg: %s", e.Reason)
+				return report
+			}
+			report.Published = true
+			report.PublishMs = msSince(publishStarted)
+			echoStarted = time.Now()
+		case *gonostr.EventEnvelope:
+			if e.ID != ev.ID {
+				continue // some other event; keep waiting for ours
+			}
+			report.Echoed = true
+			if report.Published {
+				report.EchoMs = msSince(echoStarted)
+			}
+		case *gonostr.ClosedEnvelope:
+			if report.Published {
+				report.Verdict = VerdictDropsEphemeral
+				report.Err = "the subscription closed and the event never came back"
+				return report
+			}
+		}
 	}
+
+	report.Verdict = VerdictUsable
+	log.Debug("relay usable",
+		slog.String("relay", normalized),
+		slog.Float64("echo_ms", report.EchoMs))
+	return report
+}
+
+// writeEnvelope sends a single Nostr message.
+func writeEnvelope(ctx context.Context, conn *gonostr.Connection, env json.Marshaler) error {
+	raw, err := env.MarshalJSON()
+	if err != nil {
+		return err
+	}
+	return conn.WriteMessage(ctx, raw)
+}
+
+// readEnvelope reads the next message; it returns nil for one the library
+// does not understand, so the caller just reads on.
+func readEnvelope(ctx context.Context, conn *gonostr.Connection) (gonostr.Envelope, error) {
+	var buf bytes.Buffer
+	if err := conn.ReadMessage(ctx, &buf); err != nil {
+		return nil, err
+	}
+	env, err := gonostr.NewMessageParser().ParseMessage(buf.String())
+	if err != nil {
+		return nil, nil // an unknown message is not a failure
+	}
+	return env, nil
 }
 
 func fetchNip11(ctx context.Context, relayURL string, timeout time.Duration) (*Nip11Summary, error) {

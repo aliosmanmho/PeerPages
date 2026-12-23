@@ -47,6 +47,9 @@ type Options struct {
 	// RequireAuth set to true makes it behave like a relay that wants
 	// NIP-42: a publish is refused with "auth-required".
 	RequireAuth bool
+	// EchoFirst set to true forwards an event BEFORE answering "OK", as
+	// some real relays do.
+	EchoFirst bool
 	// PublishDelay delays the publish answer (to test the hedged
 	// publish).
 	PublishDelay time.Duration
@@ -233,6 +236,11 @@ func (r *Relay) onEvent(ctx context.Context, conn *websocket.Conn, writeM *sync.
 		return r.write(ctx, conn, writeM, []any{"OK", ev.ID, false, "auth-required: you must authenticate"})
 	case r.opts.RejectAll:
 		return r.write(ctx, conn, writeM, []any{"OK", ev.ID, false, "blocked: the test relay is refusing"})
+	}
+
+	if r.opts.EchoFirst {
+		r.broadcast(ctx, ev)
+		return r.write(ctx, conn, writeM, []any{"OK", ev.ID, true, ""})
 	}
 
 	if err := r.write(ctx, conn, writeM, []any{"OK", ev.ID, true, ""}); err != nil {

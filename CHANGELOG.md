@@ -10,6 +10,9 @@ entries are kept per phase, which is how the project was built.
 
 - An `offer` can carry a visitor id (`vid`), so the agent recognises a visitor
   whose tunnel dropped. Older agents and pages ignore it.
+- The agent keeps the local site's cookies, one jar per visitor and target, and
+  sends them with HTTP requests and WebSocket handshakes. Until now a cookie
+  never came back, so no sign-in worked. Cookies no longer reach the browser.
 
 ### Link preview
 

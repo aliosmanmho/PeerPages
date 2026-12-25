@@ -6,6 +6,11 @@ entries are kept per phase, which is how the project was built.
 
 ## [Unreleased]
 
+### Apps that need a sign-in
+
+- An `offer` can carry a visitor id (`vid`), so the agent recognises a visitor
+  whose tunnel dropped. Older agents and pages ignore it.
+
 ### Link preview
 
 A shared PeerPages link now shows a title, a description and an image

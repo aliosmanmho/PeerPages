@@ -7,7 +7,8 @@
     "maxCandidate": 1024,
     "maxMid": 32,
     "maxReason": 64,
-    "maxTargetName": 32
+    "maxTargetName": 32,
+    "visitorIDLength": 32
   },
   "targetNamePattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$",
   "errors": [
@@ -98,6 +99,16 @@
         "name": "bye-unknown-target",
         "text": "{\"v\":1,\"t\":\"bye\",\"sid\":\"0123456789abcdef\",\"reason\":\"unknown-target\"}",
         "canonical": "{\"v\":1,\"t\":\"bye\",\"sid\":\"0123456789abcdef\",\"reason\":\"unknown-target\"}"
+      },
+      {
+        "name": "offer-vid",
+        "text": "{\"v\":1,\"t\":\"offer\",\"sid\":\"0123456789abcdef\",\"sdp\":\"v=0\\r\\n\",\"vid\":\"0123456789abcdef0123456789abcdef\"}",
+        "canonical": "{\"v\":1,\"t\":\"offer\",\"sid\":\"0123456789abcdef\",\"sdp\":\"v=0\\r\\n\",\"vid\":\"0123456789abcdef0123456789abcdef\"}"
+      },
+      {
+        "name": "offer-target-vid",
+        "text": "{\"v\":1,\"t\":\"offer\",\"sid\":\"0123456789abcdef\",\"sdp\":\"v=0\\r\\n\",\"target\":\"admin\",\"vid\":\"0123456789abcdef0123456789abcdef\"}",
+        "canonical": "{\"v\":1,\"t\":\"offer\",\"sid\":\"0123456789abcdef\",\"sdp\":\"v=0\\r\\n\",\"target\":\"admin\",\"vid\":\"0123456789abcdef0123456789abcdef\"}"
       }
     ],
     "invalid": [
@@ -289,6 +300,41 @@
       {
         "name": "bye-reason-long",
         "text": "{\"v\":1,\"t\":\"bye\",\"sid\":\"0123456789abcdef\",\"reason\":\"rrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrrr\"}",
+        "error": "bad-field"
+      },
+      {
+        "name": "offer-vid-empty",
+        "text": "{\"v\":1,\"t\":\"offer\",\"sid\":\"0123456789abcdef\",\"sdp\":\"v=0\\r\\n\",\"vid\":\"\"}",
+        "error": "bad-field"
+      },
+      {
+        "name": "offer-vid-null",
+        "text": "{\"v\":1,\"t\":\"offer\",\"sid\":\"0123456789abcdef\",\"sdp\":\"v=0\\r\\n\",\"vid\":null}",
+        "error": "bad-field"
+      },
+      {
+        "name": "offer-vid-number",
+        "text": "{\"v\":1,\"t\":\"offer\",\"sid\":\"0123456789abcdef\",\"sdp\":\"v=0\\r\\n\",\"vid\":7}",
+        "error": "bad-field"
+      },
+      {
+        "name": "offer-vid-short",
+        "text": "{\"v\":1,\"t\":\"offer\",\"sid\":\"0123456789abcdef\",\"sdp\":\"v=0\\r\\n\",\"vid\":\"0123456789abcdef0123456789abcde\"}",
+        "error": "bad-field"
+      },
+      {
+        "name": "offer-vid-long",
+        "text": "{\"v\":1,\"t\":\"offer\",\"sid\":\"0123456789abcdef\",\"sdp\":\"v=0\\r\\n\",\"vid\":\"0123456789abcdef0123456789abcdef0\"}",
+        "error": "bad-field"
+      },
+      {
+        "name": "offer-vid-uppercase",
+        "text": "{\"v\":1,\"t\":\"offer\",\"sid\":\"0123456789abcdef\",\"sdp\":\"v=0\\r\\n\",\"vid\":\"0123456789ABCDEF0123456789ABCDEF\"}",
+        "error": "bad-field"
+      },
+      {
+        "name": "offer-vid-not-hex",
+        "text": "{\"v\":1,\"t\":\"offer\",\"sid\":\"0123456789abcdef\",\"sdp\":\"v=0\\r\\n\",\"vid\":\"g123456789abcdef0123456789abcdef\"}",
         "error": "bad-field"
       }
     ],

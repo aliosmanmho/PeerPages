@@ -11,7 +11,7 @@ import { expect, test } from "@playwright/test";
  * follows, and that the choice survives a reload through localStorage.
  */
 
-const CONNECT = "/PeerPages/connect/";
+const CONNECT = "/PeerPages/_peerpages/connect/";
 
 /** The language select in the header. */
 const PICKER = "#lang-select";

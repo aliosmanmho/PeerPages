@@ -7,12 +7,14 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/coder/websocket"
 
+	"github.com/aliosmanmho/PeerPages/agent/internal/cookies"
 	"github.com/aliosmanmho/PeerPages/agent/internal/protocol"
 	"github.com/aliosmanmho/PeerPages/agent/internal/target"
 	"github.com/aliosmanmho/PeerPages/agent/internal/tunnel"
@@ -286,5 +288,55 @@ func TestNewValidation(t *testing.T) {
 		if _, err := wsbridge.New(tc.cfg); err == nil {
 			t.Errorf("%s: an error was expected", tc.name)
 		}
+	}
+}
+
+// An app decides who a socket belongs to by the handshake's cookies, and
+// still checks Origin.
+func TestHandshakeCarriesCookies(t *testing.T) {
+	got := make(chan http.Header, 1)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		got <- r.Header.Clone()
+		c, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			return
+		}
+		_ = c.CloseNow()
+	}))
+	defer srv.Close()
+
+	u, err := url.Parse(srv.URL + "/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	jar, release := cookies.New(cookies.Config{}).Acquire("", "default")
+	defer release()
+	jar.SetCookies(u, []*http.Cookie{{Name: "session", Value: "1", Path: "/", Secure: true}})
+
+	set, err := target.Parse([]string{"default=" + srv.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := wsbridge.New(wsbridge.Config{
+		Targets: set, TargetName: "default", MaxMessage: 1 << 20,
+		Logger: quietLogger(), Jar: jar,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	conn, _, err := d.Dial(ctx, protocol.WSOpen{ID: 1, Path: "/ws"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = conn.Close(protocol.WSCloseNormal, "") }()
+
+	h := <-got
+	if h.Get("Cookie") != "session=1" {
+		t.Errorf("the handshake carried %q", h.Get("Cookie"))
+	}
+	if h.Get("Origin") != srv.URL {
+		t.Errorf("Origin %q, expected %q", h.Get("Origin"), srv.URL)
 	}
 }

@@ -1,0 +1,68 @@
+name: Pages
+
+# Publishes the PeerPages app shell at the ROOT of an origin.
+#
+# This file does not run here. Copy it to `.github/workflows/pages.yml` in a
+# repository named `<org>.github.io`; docs/DEV.md ("A root site without a
+# domain") has the steps. Use an organization that hosts nothing else:
+# everything under one origin shares its Service Worker scope and storage.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: The PeerPages branch, tag or commit to publish
+        default: main
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: build and publish
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: aliosmanmho/PeerPages
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Build (base "/")
+        working-directory: web
+        run: node scripts/build.mjs /
+
+      - name: Check the output
+        working-directory: web
+        run: |
+          test -f dist/index.html
+          test -f dist/_peerpages/connect/index.html
+          test -f dist/sw.js
+          test -f dist/_peerpages/ws-shim.js
+
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

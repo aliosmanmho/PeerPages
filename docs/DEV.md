@@ -88,6 +88,30 @@ The technical gain of a root deploy is not just cosmetic: the local site's
 scope. Under a subpath those paths fall outside the scope and the SW
 cannot catch them (the structural boundary in BRIEF section 8).
 
+### A root site without a domain
+
+GitHub serves a repository named `<org>.github.io` at the root of its origin,
+so an organization gives a root site without buying a domain. The project page
+stays as it is.
+
+1. Create an organization that will host **nothing else**: every page of an
+   origin can act as every other one (`docs/SECURITY.md`, trade-off 9).
+2. In it, create a public repository named `<org>.github.io`.
+3. Copy [`docs/root-deploy/pages.yml`](root-deploy/pages.yml) there as
+   `.github/workflows/pages.yml` and run it from the Actions tab. It builds this
+   repository with base `/`. Run it again after a change here; nothing triggers
+   it on its own.
+   If Actions does not run there, publish from a branch instead: build with
+   `node scripts/build.mjs /`, push the contents of `web/dist` to that
+   repository, and choose that branch under Settings → Pages. Keep the
+   `.nojekyll` file the build puts there: without it GitHub leaves out every
+   folder that starts with `_`, and `_peerpages/` is the whole app shell.
+4. Share with that address:
+
+   ```sh
+   peerpages serve --target http://localhost:3000 --inject-ws-shim --app-url https://<org>.github.io/
+   ```
+
 The workflow does NOT repeat the tests; `ci.yml` already runs lint, the
 unit tests and e2e. Tying the deploy to e2e would slow publishing down and
 hide the deploy's own failure behind the noise.
@@ -96,10 +120,11 @@ hide the deploy's own failure behind the noise.
 
 | Path | What |
 |---|---|
-| `/<base>/` | **The local site's root.** With the tunnel open the SW proxies this. With no tunnel a small bootloader is served: it installs the SW and moves on to `connect/`. |
-| `/<base>/connect/` | **The connect screen and the tunnel-owner page.** The SW never sends this path through the tunnel, so the tunnel survives even if this tab is refreshed. |
+| `/<base>/` | **The local site's root.** With the tunnel open the SW proxies this. With no tunnel a small bootloader is served: it installs the SW and moves on to `_peerpages/connect/`. |
+| `/<base>/_peerpages/connect/` | **The connect screen and the tunnel-owner page.** The SW never sends this path through the tunnel, so the tunnel survives even if this tab is refreshed. |
 | `/<base>/sw.js` | The Service Worker. It has to be unhashed and at the scope root. |
-| `/<base>/assets/…` | The app shell's JS and CSS files. |
+| `/<base>/_peerpages/…` | Every other app shell file: `assets/` and `ws-shim.js`. One reserved name, so `/connect/`, `/assets/` and `/favicon.ico` stay the local site's. |
+| `/<base>/connect/` | With no Service Worker yet, a page that forwards an old link to `_peerpages/connect/`. With the tunnel open it is the local site's. |
 
 The reasoning is in BRIEF section 8 ("the app shell and the local site's
 root both want the same URL"). The SW derives its scope **at runtime**
@@ -111,11 +136,12 @@ from `registration.scope` (`src/sw.ts`), not from a build-time constant.
 in order:
 
 1. `vite build` — the two HTML entries (`index.html` the bootloader,
-   `connect/index.html` the connect screen) and the hashed `assets/`.
+   `_peerpages/connect/index.html` the connect screen) and the hashed
+   `_peerpages/assets/`.
 2. `vite build --config vite.sw.config.ts` — the Service Worker,
    `dist/sw.js`.
 3. `vite build --config vite.shim.config.ts` — the WebSocket shim,
-   `dist/ws-shim.js` (phase 6). NOT a module but a classic IIFE: it is
+   `dist/_peerpages/ws-shim.js` (phase 6). NOT a module but a classic IIFE: it is
    injected into the visitor's page and has to run before the page's own
    scripts.
 

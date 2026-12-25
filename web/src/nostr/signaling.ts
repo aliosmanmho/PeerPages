@@ -25,6 +25,7 @@ export const MAX_CANDIDATE = 1024;
 export const MAX_MID = 32;
 export const MAX_REASON = 64;
 export const MAX_TARGET_NAME = 32;
+export const VISITOR_ID_LENGTH = 32;
 
 /**
  * Target name format (protocol/signaling.md).
@@ -37,6 +38,11 @@ const TARGET_NAME_RE = /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$/;
 /** Validates the target name format. */
 export function validTargetName(name: string): boolean {
   return TARGET_NAME_RE.test(name);
+}
+
+/** Validates the visitor id format: exactly 32 lowercase hex chars. */
+export function validVisitorID(id: string): boolean {
+  return id.length === VISITOR_ID_LENGTH && /^[0-9a-f]+$/.test(id);
 }
 
 /** Parameters of the shared-secret layer. */
@@ -79,6 +85,13 @@ export interface OfferMsg {
    * canonical form at all (the agent falls back to `default`).
    */
   readonly target?: string;
+  /**
+   * Says "the same visitor as before" across connections; optional.
+   *
+   * It is a CREDENTIAL: whoever holds it holds the visitor's cookies, so
+   * it must not reach a log line, an error text or a URL.
+   */
+  readonly vid?: string;
 }
 
 export interface AnswerMsg {
@@ -132,7 +145,9 @@ export function canonicalSignaling(msg: SignalingMsg): string {
   switch (msg.t) {
     case "offer": {
       const sdp = `${head},"sdp":${JSON.stringify(msg.sdp)}`;
-      return msg.target ? `${sdp},"target":${JSON.stringify(msg.target)}}` : `${sdp}}`;
+      const target = msg.target ? `,"target":${JSON.stringify(msg.target)}` : "";
+      const vid = msg.vid ? `,"vid":${JSON.stringify(msg.vid)}` : "";
+      return `${sdp}${target}${vid}}`;
     }
     case "answer":
       return `${head},"sdp":${JSON.stringify(msg.sdp)}}`;
@@ -160,6 +175,9 @@ export function validateSignaling(msg: SignalingMsg): void {
           `offer.target format is invalid, got: ${JSON.stringify(msg.target)}`,
         );
       }
+      if (msg.vid !== undefined && !validVisitorID(msg.vid)) {
+        throw badVisitorID();
+      }
       return;
     case "answer":
       checkLen("answer.sdp", msg.sdp, MAX_SDP);
@@ -172,6 +190,14 @@ export function validateSignaling(msg: SignalingMsg): void {
       checkLen("bye.reason", msg.reason, MAX_REASON);
       return;
   }
+}
+
+/** Deliberately leaves the value out: it is a credential. */
+function badVisitorID(): SignalingError {
+  return new SignalingError(
+    "bad-field",
+    `offer.vid must be exactly ${VISITOR_ID_LENGTH} lowercase hex chars`,
+  );
 }
 
 /**
@@ -252,6 +278,8 @@ export function parseSignaling(text: string): SignalingMsg {
   switch (t) {
     case "offer": {
       const sdp = stringField(o, "sdp");
+      let target: string | undefined;
+      let vid: string | undefined;
       // target is optional: the field being absent entirely is valid, but
       // if present it must be a valid name (not an empty string or null).
       if (Object.hasOwn(o, "target") && o.target !== undefined) {
@@ -268,10 +296,21 @@ export function parseSignaling(text: string): SignalingMsg {
             "offer.target must not be empty (in a target-less offer the field must be absent)",
           );
         }
-        msg = { t: "offer", sid, sdp, target: name };
-        break;
+        target = name;
       }
-      msg = { t: "offer", sid, sdp };
+      if (Object.hasOwn(o, "vid") && o.vid !== undefined) {
+        if (typeof o.vid !== "string" || !validVisitorID(o.vid)) {
+          throw badVisitorID();
+        }
+        vid = o.vid;
+      }
+      msg = {
+        t: "offer",
+        sid,
+        sdp,
+        ...(target === undefined ? {} : { target }),
+        ...(vid === undefined ? {} : { vid }),
+      };
       break;
     }
     case "answer":

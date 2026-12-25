@@ -5,8 +5,11 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
+	"net/url"
 	"os"
 	osignal "os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/pion/webrtc/v4"
@@ -323,11 +326,12 @@ func (f *serveFlags) toConfig(logTo io.Writer) (*ServeConfig, error) {
 // (--inject-ws-shim): without the shim no browser page sends a ws-open,
 // and without the bridge the shim is useless. With the flag omitted it
 // returns nil and ws-open requests are refused with ws-close 1008.
-func (c *ServeConfig) newWSDialer(targetName string) (tunnel.WSDialer, error) {
+func (c *ServeConfig) newWSDialer(targetName string, jar http.CookieJar) (tunnel.WSDialer, error) {
 	return wsbridge.New(wsbridge.Config{
 		Targets:    c.Targets,
 		TargetName: targetName,
 		MaxMessage: c.MaxWSMessage,
+		Jar:        jar,
 		Logger:     c.Logger,
 		Verbose:    c.Verbose,
 	})
@@ -423,4 +427,18 @@ func (c *ServeConfig) iceDescribe() string {
 		return c.ICE.Describe()
 	}
 	return c.iceProvider.Config().Describe()
+}
+
+// appOrigin is the origin part of --app-url, the way a browser writes it in
+// an Origin header; "" when the address cannot be read.
+func appOrigin(appURL string) string {
+	u, err := url.Parse(appURL)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return ""
+	}
+	host := strings.ToLower(u.Host)
+	if (u.Scheme == "https" && u.Port() == "443") || (u.Scheme == "http" && u.Port() == "80") {
+		host = strings.TrimSuffix(host, ":"+u.Port())
+	}
+	return u.Scheme + "://" + host
 }

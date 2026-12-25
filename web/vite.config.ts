@@ -16,21 +16,24 @@ export default defineConfig({
   base: process.env.PEERPAGES_BASE ?? "/",
   build: {
     target: "esnext",
-    outDir: "dist",
+    // Overridden by the e2e setup, which serves a second copy at the root.
+    outDir: process.env.PEERPAGES_OUT_DIR ?? "dist",
+    // See SHELL_DIR in src/base.ts: /assets/ belongs to the shared site.
+    assetsDir: "_peerpages/assets",
     emptyOutDir: true,
     sourcemap: true,
     // Two HTML entries:
     //  - index.html      : the scope root. The bootloader; with the tunnel
     //                      open the SW proxies this to the local site's
     //                      root.
-    //  - connect/index.html : the connect screen and the tunnel-owner
+    //  - _peerpages/connect/index.html : the connect screen and the tunnel-owner
     //                      page. The SW never sends this path through the
     //                      tunnel.
     // The reasoning: BRIEF section 8.
     rollupOptions: {
       input: {
         boot: "index.html",
-        connect: "connect/index.html",
+        connect: "_peerpages/connect/index.html",
       },
     },
   },

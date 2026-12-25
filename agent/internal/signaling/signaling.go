@@ -45,6 +45,9 @@ const (
 	MaxReason = 64
 	// MaxTargetName is the longest target name (offer.target).
 	MaxTargetName = 32
+	// VisitorIDLength is the visitor id's character count (32 hex = 128
+	// bits).
+	VisitorIDLength = 32
 )
 
 // targetNameRe is the target name format (protocol/signaling.md).
@@ -110,7 +113,7 @@ func errf(code ErrorCode, format string, args ...any) *Error {
 //
 // Which fields are set depends on Type:
 //
-//	offer         : SDP, (optional) Target
+//	offer         : SDP, (optional) Target, (optional) VisitorID
 //	answer        : SDP
 //	candidate     : Candidate, Mid
 //	bye           : Reason
@@ -126,6 +129,12 @@ type Msg struct {
 	// default). When empty, the field is NOT written into the canonical
 	// form at all.
 	Target string
+	// VisitorID only means anything on an offer, and is optional: it says
+	// "the same visitor as before" across connections.
+	//
+	// It is a CREDENTIAL (whoever holds it holds the visitor's cookies), so
+	// it must not reach a log line or an error text.
+	VisitorID string
 }
 
 // NewSID generates a new session id (16 lowercase hex chars = 64
@@ -140,14 +149,24 @@ func NewSID() (string, error) {
 
 // ValidSID validates the sid format: exactly 16 lowercase hex chars.
 func ValidSID(sid string) bool {
-	if len(sid) != SIDLength {
+	return isLowerHex(sid, SIDLength)
+}
+
+// ValidVisitorID validates the visitor id format: exactly 32 lowercase hex
+// chars.
+func ValidVisitorID(id string) bool {
+	return isLowerHex(id, VisitorIDLength)
+}
+
+func isLowerHex(s string, length int) bool {
+	if len(s) != length {
 		return false
 	}
-	for i := 0; i < len(sid); i++ {
-		c := sid[i]
+	for i := 0; i < len(s); i++ {
+		c := s[i]
 		isDigit := c >= '0' && c <= '9'
-		isLowerHex := c >= 'a' && c <= 'f'
-		if !isDigit && !isLowerHex {
+		isLetter := c >= 'a' && c <= 'f'
+		if !isDigit && !isLetter {
 			return false
 		}
 	}
@@ -175,6 +194,10 @@ func (m Msg) Canonical() string {
 		if m.Target != "" {
 			b.WriteString(`,"target":`)
 			b.WriteString(protocol.QuoteJSON(m.Target))
+		}
+		if m.VisitorID != "" {
+			b.WriteString(`,"vid":`)
+			b.WriteString(protocol.QuoteJSON(m.VisitorID))
 		}
 	case TypeAnswer:
 		b.WriteString(`,"sdp":`)
@@ -205,6 +228,9 @@ func (m Msg) Validate() error {
 		if m.Target != "" && !ValidTargetName(m.Target) {
 			return errf(CodeBadField, "offer.target format is invalid, got: %q", m.Target)
 		}
+		if m.VisitorID != "" && !ValidVisitorID(m.VisitorID) {
+			return errBadVisitorID()
+		}
 		return nil
 	case TypeAnswer:
 		return checkLen("answer.sdp", m.SDP, MaxSDP)
@@ -218,6 +244,11 @@ func (m Msg) Validate() error {
 	default:
 		return errf(CodeUnknownType, "%q", string(m.Type))
 	}
+}
+
+// errBadVisitorID deliberately leaves the value out: it is a credential.
+func errBadVisitorID() *Error {
+	return errf(CodeBadField, "offer.vid must be exactly %d lowercase hex chars", VisitorIDLength)
 }
 
 func checkLen(label, value string, limit int) error {
@@ -303,6 +334,16 @@ func Parse(text string) (Msg, error) {
 				return Msg{}, errf(CodeBadField, "offer.target must not be empty (in a target-less offer the field must be absent)")
 			}
 			msg.Target = name
+		}
+		if raw, ok := o["vid"]; ok {
+			// Checked here and not only in Validate: an empty one would
+			// look like an offer without the field. The parser's own error
+			// is dropped because it quotes the value.
+			id, verr := nonNullString(raw, "vid")
+			if verr != nil || !ValidVisitorID(id) {
+				return Msg{}, errBadVisitorID()
+			}
+			msg.VisitorID = id
 		}
 	case TypeAnswer:
 		sdp, err := stringField(o, "sdp")

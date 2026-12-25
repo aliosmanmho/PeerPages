@@ -33,6 +33,7 @@ import { Tunnel } from "./tunnel";
 import { formatBytes } from "./ui/format";
 import { encode, type QRCode } from "./ui/qr";
 import { StatusView, type Tone } from "./ui/status";
+import { visitorId } from "./visitor-id";
 
 /**
  * The connect screen, and the page that owns the tunnel.
@@ -729,6 +730,7 @@ async function openNostrSession(): Promise<void> {
 
   const session = await connectToAgent({
     target,
+    visitorId: visitorId(target.pubkey, target.target ?? ""),
     // BRIEF section 4: the relay list can be overridden by the user
     // (?relay=wss://...). Without it, the default list.
     ...(relayOverride ? { relays: relayOverride } : {}),
@@ -846,6 +848,8 @@ declare global {
       iceRoute: () => string;
       /** Number of open WebSocket sessions (phase 6). */
       wsSessions: () => number;
+      /** Closes the peer connection, as a lost network would. */
+      dropPeer: () => void;
     };
   }
 }
@@ -857,6 +861,11 @@ window.__peerpages = {
   connState: () => supervisor?.currentState ?? "idle",
   iceRoute: () => iceRoute,
   wsSessions: () => tunnel?.socketCount ?? 0,
+  dropPeer: () => {
+    nostrSession?.pc.close();
+    // Closing it ourselves fires no event on this side.
+    onTunnelLost("closed");
+  },
   ping: async () => (tunnel ? tunnel.ping() : Promise.reject(new Error("no tunnel"))),
   makeOffer: () => makeOffer(),
   offer: () => el.offerOutput?.value ?? "",

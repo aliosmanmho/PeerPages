@@ -26,7 +26,7 @@ import { type FakeRelay, startFakeRelay, startNostrAgent } from "./fixtures/nost
  */
 
 const BASE = "/PeerPages/";
-const CONNECT = `${BASE}connect/`;
+const CONNECT = `${BASE}_peerpages/connect/`;
 const APP_URL = "http://localhost:4173/PeerPages/";
 
 const IMG_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "docs", "img");

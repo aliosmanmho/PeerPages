@@ -1,44 +1,61 @@
 import { describe, expect, it } from "vitest";
-import { isAppShellPath } from "./base";
+import { CONNECT_PATH, isAppShellPath, SHELL_DIR } from "./base";
+import { WS_SHIM_FILE } from "./bridge";
 
 describe("isAppShellPath", () => {
-  const base = "/PeerPages/";
+  // Both ways of publishing: a project page and a root page.
+  describe.each(["/PeerPages/", "/"])("with the base %s", (base) => {
+    it("it recognises the app shell files", () => {
+      for (const path of [
+        "sw.js",
+        "_peerpages",
+        "_peerpages/",
+        "_peerpages/connect/",
+        "_peerpages/connect/index.html",
+        "_peerpages/assets/connect-abc123.js",
+        // Phase 6: the shim must NOT go through the tunnel.
+        WS_SHIM_FILE,
+      ]) {
+        expect(isAppShellPath(base + path, base), path).toBe(true);
+      }
+    });
 
-  it("it recognises the app shell files", () => {
-    expect(isAppShellPath("/PeerPages/connect/", base)).toBe(true);
-    expect(isAppShellPath("/PeerPages/connect", base)).toBe(true);
-    expect(isAppShellPath("/PeerPages/connect/index.html", base)).toBe(true);
-    expect(isAppShellPath("/PeerPages/sw.js", base)).toBe(true);
-    expect(isAppShellPath("/PeerPages/assets/connect-abc123.js", base)).toBe(true);
-    expect(isAppShellPath("/PeerPages/favicon.ico", base)).toBe(true);
-    // Phase 6: the shim is an app shell file and must NOT go through the
-    // tunnel.
-    expect(isAppShellPath("/PeerPages/ws-shim.js", base)).toBe(true);
-  });
+    /**
+     * The scope root ITSELF is not app shell: that is the local site's root
+     * and with the tunnel open it goes through the tunnel (the decision in
+     * BRIEF section 8).
+     */
+    it("it leaves the scope root and the site paths to the tunnel", () => {
+      for (const path of ["", "index.html", "api/items", "style.css", "logo.png"]) {
+        expect(isAppShellPath(base + path, base), path).toBe(false);
+      }
+    });
 
-  /**
-   * The scope root ITSELF is not app shell: that is the local site's root
-   * and with the tunnel open it goes through the tunnel (the decision in
-   * BRIEF section 8).
-   */
-  it("it leaves the scope root and the site paths to the tunnel", () => {
-    expect(isAppShellPath("/PeerPages/", base)).toBe(false);
-    expect(isAppShellPath("/PeerPages/index.html", base)).toBe(false);
-    expect(isAppShellPath("/PeerPages/api/items", base)).toBe(false);
-    expect(isAppShellPath("/PeerPages/style.css", base)).toBe(false);
-    expect(isAppShellPath("/PeerPages/logo.png", base)).toBe(false);
+    // These used to be the app shell's, so a site that has them was
+    // answered with the wrong file.
+    it("it leaves common names to the site", () => {
+      for (const path of [
+        "connect",
+        "connect/",
+        "connect/index.html",
+        "assets/x.js",
+        "ws-shim.js",
+        "favicon.ico",
+        "_peerpages-other/",
+      ]) {
+        expect(isAppShellPath(base + path, base), path).toBe(false);
+      }
+    });
   });
 
   it("it refuses paths outside the scope", () => {
-    expect(isAppShellPath("/baska/", base)).toBe(false);
-    expect(isAppShellPath("/", base)).toBe(false);
-    expect(isAppShellPath("/connect/", base)).toBe(false);
+    expect(isAppShellPath("/baska/", "/PeerPages/")).toBe(false);
+    expect(isAppShellPath("/", "/PeerPages/")).toBe(false);
+    expect(isAppShellPath("/_peerpages/connect/", "/PeerPages/")).toBe(false);
   });
 
-  it("it works with the root base", () => {
-    expect(isAppShellPath("/connect/", "/")).toBe(true);
-    expect(isAppShellPath("/sw.js", "/")).toBe(true);
-    expect(isAppShellPath("/", "/")).toBe(false);
-    expect(isAppShellPath("/api/items", "/")).toBe(false);
+  it("the connect screen is app shell", () => {
+    expect(CONNECT_PATH).toBe(`/${SHELL_DIR}connect/`);
+    expect(isAppShellPath(CONNECT_PATH)).toBe(true);
   });
 });

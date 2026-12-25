@@ -19,7 +19,7 @@ import { startViteApp, type ViteApp } from "./fixtures/vite";
  */
 
 const BASE = "/PeerPages/";
-const CONNECT = `${BASE}connect/`;
+const CONNECT = `${BASE}_peerpages/connect/`;
 const APP_URL = "http://localhost:4173/PeerPages/";
 
 let site: TestSite;

@@ -15,7 +15,7 @@
  *    connect screen and subresources get a 503.
  */
 
-import { isAppShellPath } from "./base";
+import { isAppShellPath, SHELL_DIR } from "./base";
 import {
   type BridgeResponse,
   type BridgeResponseHead,
@@ -28,6 +28,7 @@ import {
   WS_SHIM_FILE,
   WS_SHIM_HEADER,
 } from "./bridge";
+import { isCrossSiteWrite } from "./cross-site";
 import { injectScriptStream } from "./inject";
 
 declare const self: ServiceWorkerGlobalScope;
@@ -192,6 +193,16 @@ self.addEventListener("fetch", (event: FetchEvent) => {
 });
 
 async function handle(request: Request, url: URL): Promise<Response> {
+  if (isCrossSiteWrite(request, self.location.origin)) {
+    return new Response("peerpages: refused a form sent from another site\n", {
+      status: 403,
+      headers: {
+        "content-type": "text/plain; charset=utf-8",
+        "cache-control": "no-store",
+      },
+    });
+  }
+
   let client = await findTunnelClient();
 
   // If the page is reconnecting we do not reject the request outright:
@@ -204,9 +215,9 @@ async function handle(request: Request, url: URL): Promise<Response> {
 
   if (!client) {
     if (request.mode === "navigate") {
-      // Back to the connect screen; connect/ opens without the tunnel.
+      // Back to the connect screen, which opens without the tunnel.
       return Response.redirect(
-        new URL(`${SCOPE_PATH}connect/`, self.location.origin).toString(),
+        new URL(`${SCOPE_PATH}${SHELL_DIR}connect/`, self.location.origin).toString(),
         302,
       );
     }

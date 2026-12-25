@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"net/http"
 	"sync"
 	"testing"
 	"time"
@@ -57,6 +58,8 @@ type visitor struct {
 	// target is the target name announced in the offer; when empty the
 	// field is not sent at all.
 	target string
+	// vid is the visitor id announced in the offer, like target.
+	vid    string
 	pc     *webrtc.PeerConnection
 	ctrl   *webrtc.DataChannel
 	data   *webrtc.DataChannel
@@ -65,6 +68,11 @@ type visitor struct {
 	ctrlCh chan protocol.Msg
 	ready  chan struct{}
 	once   sync.Once
+	// offered closes once the offer is out. The agent skips a candidate for
+	// a sid it does not know yet, and with a relay-only agent no other
+	// route makes up for the lost one.
+	offered   chan struct{}
+	offerOnce sync.Once
 }
 
 type codec interface {
@@ -109,7 +117,7 @@ func startAgent(t *testing.T, relayURL, secret string) *agentFixture {
 		Identity: id,
 		Pool:     pool,
 		Sealer:   sealer,
-		NewProxy: func(string) (tunnel.Proxy, error) { return echoProxy{}, nil },
+		NewProxy: func(string, http.CookieJar) (tunnel.Proxy, error) { return echoProxy{}, nil },
 		Targets:  []string{"default"},
 		// No STUN: on loopback the host candidates are enough and the test
 		// stays fast.
@@ -177,8 +185,9 @@ func newVisitor(t *testing.T, a *agentFixture, secret string) *visitor {
 	v := &visitor{
 		t: t, id: id, pool: pool, codec: c,
 		agent: a.id.PublicKey, sid: sid, pc: pc,
-		ctrlCh: make(chan protocol.Msg, 64),
-		ready:  make(chan struct{}),
+		ctrlCh:  make(chan protocol.Msg, 64),
+		ready:   make(chan struct{}),
+		offered: make(chan struct{}),
 	}
 
 	// The VISITOR opens the channels.
@@ -220,6 +229,11 @@ func newVisitor(t *testing.T, a *agentFixture, secret string) *visitor {
 		mid := "0"
 		if j := cand.ToJSON(); j.SDPMid != nil && *j.SDPMid != "" {
 			mid = *j.SDPMid
+		}
+		select {
+		case <-v.offered:
+		case <-ctx.Done():
+			return
 		}
 		v.send(signaling.Msg{
 			Type: signaling.TypeCandidate, SID: sid,
@@ -270,7 +284,9 @@ func (v *visitor) offer() {
 	}
 	v.send(signaling.Msg{
 		Type: signaling.TypeOffer, SID: v.sid, SDP: offer.SDP, Target: v.target,
+		VisitorID: v.vid,
 	})
+	v.offerOnce.Do(func() { close(v.offered) })
 }
 
 // nextSignaling waits for the next signaling message from the agent.
@@ -307,6 +323,15 @@ func (v *visitor) connect(d time.Duration) {
 
 	deadline := time.After(d)
 	answered := false
+	// The relay does not order events: a candidate can overtake the answer,
+	// and pion refuses it until the answer is applied. Dropping it left the
+	// tunnel with no route now and then.
+	var early []webrtc.ICECandidateInit
+	addCandidate := func(c webrtc.ICECandidateInit) {
+		if err := v.pc.AddICECandidate(c); err != nil {
+			v.t.Logf("the candidate could not be added (may be harmless): %v", err)
+		}
+	}
 
 	for {
 		select {
@@ -333,16 +358,21 @@ func (v *visitor) connect(d time.Duration) {
 				v.t.Fatalf("the answer could not be applied: %v", err)
 			}
 			answered = true
+			for _, c := range early {
+				addCandidate(c)
+			}
+			early = nil
 		case signaling.TypeCandidate:
 			if msg.SID != v.sid {
 				continue
 			}
 			mid := msg.Mid
-			if err := v.pc.AddICECandidate(webrtc.ICECandidateInit{
-				Candidate: msg.Candidate, SDPMid: &mid,
-			}); err != nil {
-				v.t.Logf("the candidate could not be added (may be harmless): %v", err)
+			c := webrtc.ICECandidateInit{Candidate: msg.Candidate, SDPMid: &mid}
+			if !answered {
+				early = append(early, c)
+				continue
 			}
+			addCandidate(c)
 		case signaling.TypeBye:
 			v.t.Fatalf("the agent sent a bye: %s", msg.Reason)
 		case signaling.TypeOffer:
@@ -671,7 +701,7 @@ func TestConfigValidation(t *testing.T) {
 	ok := connect.Config{
 		Identity:      id,
 		Pool:          pool,
-		NewProxy:      func(string) (tunnel.Proxy, error) { return echoProxy{}, nil },
+		NewProxy:      func(string, http.CookieJar) (tunnel.Proxy, error) { return echoProxy{}, nil },
 		Targets:       []string{"default"},
 		MaxSessions:   1,
 		MaxConcurrent: 1,

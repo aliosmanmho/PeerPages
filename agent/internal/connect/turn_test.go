@@ -3,6 +3,7 @@ package connect_test
 import (
 	"context"
 	"errors"
+	"net/http"
 	"testing"
 	"time"
 
@@ -51,7 +52,7 @@ func startRelayOnlyAgent(t *testing.T, relayURL string, iceCfg ice.Config) *agen
 	acceptor, err := connect.New(connect.Config{
 		Identity: id,
 		Pool:     pool,
-		NewProxy: func(string) (tunnel.Proxy, error) { return echoProxy{}, nil },
+		NewProxy: func(string, http.CookieJar) (tunnel.Proxy, error) { return echoProxy{}, nil },
 		Targets:  []string{"default"},
 		ICE: func() ([]webrtc.ICEServer, webrtc.ICETransportPolicy) {
 			return iceCfg.Servers(), iceCfg.Policy()

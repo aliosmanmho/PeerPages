@@ -151,6 +151,14 @@ These are real and measured, not hypothetical:
   `user.github.io/PeerPages/`, a site asking for `/style.css` escapes the
   Service Worker's scope and 404s. A custom domain (or a user page at the
   domain root) removes this limit entirely.
+- **Signing in works, with edges.** The agent keeps each visitor's cookies in
+  memory, so a dropped tunnel or a refreshed connect tab does not sign them out,
+  but restarting the agent or closing the connect tab does. Scripts on the page
+  cannot read those cookies (`document.cookie` is empty). "Sign in with Google"
+  and the like do not work: the provider sends the browser back to an address it
+  knows, not to this one. A site that sends `Referrer-Policy: no-referrer` cannot
+  post forms. An app that needs a sign-in usually has root-absolute links too, so
+  see the limit above.
 - **Search engines never see the content.** No SEO, by design.
 - **Some networks need a TURN server.** If both sides are behind symmetric NAT,
   a direct connection cannot be established; `peerpages doctor` tells you in

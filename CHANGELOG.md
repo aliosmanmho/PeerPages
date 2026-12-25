@@ -13,6 +13,8 @@ entries are kept per phase, which is how the project was built.
 - The agent keeps the local site's cookies, one jar per visitor and target, and
   sends them with HTTP requests and WebSocket handshakes. Until now a cookie
   never came back, so no sign-in worked. Cookies no longer reach the browser.
+- The connect tab remembers who the visitor is, so a dropped tunnel or a refresh
+  of that tab does not sign them out. Closing the tab does.
 
 ### Link preview
 

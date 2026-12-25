@@ -33,6 +33,7 @@ import { Tunnel } from "./tunnel";
 import { formatBytes } from "./ui/format";
 import { encode, type QRCode } from "./ui/qr";
 import { StatusView, type Tone } from "./ui/status";
+import { visitorId } from "./visitor-id";
 
 /**
  * The connect screen, and the page that owns the tunnel.
@@ -729,6 +730,7 @@ async function openNostrSession(): Promise<void> {
 
   const session = await connectToAgent({
     target,
+    visitorId: visitorId(target.pubkey, target.target ?? ""),
     // BRIEF section 4: the relay list can be overridden by the user
     // (?relay=wss://...). Without it, the default list.
     ...(relayOverride ? { relays: relayOverride } : {}),

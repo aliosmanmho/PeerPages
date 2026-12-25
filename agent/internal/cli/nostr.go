@@ -103,6 +103,7 @@ func runNostr(ctx context.Context, cfg *ServeConfig, stdout io.Writer) error {
 			Logger:       log,
 			Verbose:      cfg.Verbose,
 			InjectWSShim: cfg.InjectWSShim,
+			AppOrigin:    appOrigin(cfg.AppURL),
 			Jar:          jar,
 		})
 	}

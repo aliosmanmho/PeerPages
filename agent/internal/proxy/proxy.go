@@ -59,6 +59,9 @@ type Config struct {
 	// Jar holds the visitor's cookies for this target; nil means none are
 	// kept. It is not applied to a Client passed in from outside.
 	Jar http.CookieJar
+	// AppOrigin is the origin the app shell is published at (the origin of
+	// --app-url); see rewriteOrigin. Empty means it is not known.
+	AppOrigin string
 	// Logger is mandatory.
 	Logger *slog.Logger
 	// Verbose turns off path masking in logs.
@@ -171,6 +174,7 @@ func (p *Proxy) Serve(ctx context.Context, req protocol.Req, body io.Reader, sin
 	// Host is written from the target; the visitor's host does not leak to
 	// the local server.
 	httpReq.Host = targetURL.Host
+	rewriteOrigin(httpReq, p.cfg.AppOrigin)
 
 	started := time.Now()
 	resp, err := p.client.Do(httpReq)

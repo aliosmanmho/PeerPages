@@ -186,3 +186,18 @@ func isTokenByte(c byte) bool {
 func validHeaderValue(s string) bool {
 	return !strings.ContainsAny(s, "\r\n\x00")
 }
+
+// rewriteOrigin makes our own page look like the site's own page.
+//
+// Frameworks refuse a form whose Origin is not their own host, and the
+// visitor's page is on the app shell's origin. A write without an Origin is
+// a fetch from such a page: the Service Worker is not shown that header,
+// while a form sent by another site always carries one. Any other value is
+// left alone, so the site's own check still sees a foreign page.
+func rewriteOrigin(req *http.Request, appOrigin string) {
+	origin := req.Header.Get("Origin")
+	isWrite := req.Method != http.MethodGet && req.Method != http.MethodHead
+	if (origin == "" && isWrite) || (origin != "" && origin == appOrigin) {
+		req.Header.Set("Origin", req.URL.Scheme+"://"+req.URL.Host)
+	}
+}

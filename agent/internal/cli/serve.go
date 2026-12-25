@@ -6,8 +6,10 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os"
 	osignal "os/signal"
+	"strings"
 	"syscall"
 
 	"github.com/pion/webrtc/v4"
@@ -425,4 +427,18 @@ func (c *ServeConfig) iceDescribe() string {
 		return c.ICE.Describe()
 	}
 	return c.iceProvider.Config().Describe()
+}
+
+// appOrigin is the origin part of --app-url, the way a browser writes it in
+// an Origin header; "" when the address cannot be read.
+func appOrigin(appURL string) string {
+	u, err := url.Parse(appURL)
+	if err != nil || u.Scheme == "" || u.Host == "" {
+		return ""
+	}
+	host := strings.ToLower(u.Host)
+	if (u.Scheme == "https" && u.Port() == "443") || (u.Scheme == "http" && u.Port() == "80") {
+		host = strings.TrimSuffix(host, ":"+u.Port())
+	}
+	return u.Scheme + "://" + host
 }

@@ -832,8 +832,17 @@ live site have not been tried.
 - **(Decided in phase 9) Our files live under `_peerpages/`.** At a root
   deploy `/connect/` and `/assets/` are ordinary names that belong to the
   shared site. Only `sw.js` stays at the scope root, since its location sets
-  its scope. `connect/` still forwards, for old links and for a Service
-  Worker installed before the move.
+  its scope. `connect/` still forwards old links. A Service Worker installed
+  before the move sends every page there, the new address included, so the
+  forwarding page replaces that worker first; without that the two bounced a
+  returning visitor for ever.
+
+- **(Decided in phase 9) Our own origin is presented as the site's.** Many
+  frameworks refuse a form whose `Origin` is not their host. The proxy
+  rewrites `Origin` when it is the origin of `--app-url` (or is missing on a
+  write, which only our own pages' fetches are) and leaves any other value
+  alone, so a foreign page is still recognised. `--app-url` therefore has to
+  be the address the visitor really uses.
 
 - **(Found in phase 9 and CLOSED) A page that went away kept its sockets.**
   The browser closes a page's own WebSockets but knows nothing about the

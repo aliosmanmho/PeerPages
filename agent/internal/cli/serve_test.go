@@ -266,3 +266,17 @@ func TestServeRequiresTarget(t *testing.T) {
 		t.Error("serve should have errored without --target")
 	}
 }
+
+func TestAppOrigin(t *testing.T) {
+	for in, want := range map[string]string{
+		DefaultAppURL:                   "https://aliosmanmho.github.io",
+		"http://localhost:4174/":        "http://localhost:4174",
+		"https://Demo.Example.com:443/": "https://demo.example.com",
+		"not an address":                "",
+		"":                              "",
+	} {
+		if got := appOrigin(in); got != want {
+			t.Errorf("appOrigin(%q) = %q, expected %q", in, got, want)
+		}
+	}
+}

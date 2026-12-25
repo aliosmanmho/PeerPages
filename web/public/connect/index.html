@@ -10,7 +10,34 @@
       it moved. With a tunnel open this path is the shared site's.
     -->
     <script>
-      location.replace("../_peerpages/connect/" + location.search + location.hash);
+      (async () => {
+        const workers = navigator.serviceWorker;
+        // Today's worker never lets this page load, so one that did is from
+        // before the move. It sends the new address back here: replace it
+        // first, or the two would bounce the visitor for ever.
+        const old = workers && workers.controller;
+        if (old) {
+          try {
+            const reg = await workers.getRegistration();
+            await reg.update();
+            const next = reg.installing || reg.waiting;
+            if (next) {
+              await new Promise((resolve) => {
+                next.addEventListener("statechange", () => {
+                  if (next.state === "activated" || next.state === "redundant") resolve();
+                });
+                setTimeout(resolve, 5000);
+              });
+            }
+            if (reg.active === old) await reg.unregister();
+          } catch {
+            // Offline, or the worker could not be fetched.
+            const reg = await workers.getRegistration().catch(() => null);
+            if (reg) await reg.unregister();
+          }
+        }
+        location.replace("../_peerpages/connect/" + location.search + location.hash);
+      })();
     </script>
   </head>
   <body>

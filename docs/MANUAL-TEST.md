@@ -8,7 +8,7 @@ There are two paths:
   Nostr does not work, or when you want to isolate the chain. In the
   "Manual signaling" section.
 
-The automated counterpart: `cd web && npx playwright test` (39 tests
+The automated counterpart: `cd web && npx playwright test` (53 tests
 across the manual path, the Nostr path and the phases that followed). With
 real relays:
 
@@ -656,7 +656,7 @@ circuit), in headless Chromium with everything on one machine and a local relay:
 | Sign in with a local test account | worked |
 | Open a character, start a chat, send a message | an answer arrived |
 | Open sockets after four pages | 1 (3 before the fix in the shim) |
-| Drop the peer connection | reconnected within a second or two, still signed in, the page's circuit came back |
+| Drop the peer connection | reconnected within a second or two, still signed in, a button on the open page worked without a reload |
 | A second visitor | lands on the sign-in page |
 
 Not tried: two devices, a real relay, a voice call (the microphone).

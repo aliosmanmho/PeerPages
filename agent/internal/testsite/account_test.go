@@ -26,6 +26,8 @@ type browser struct {
 	t    *testing.T
 	base string
 	jar  *cookiejar.Jar
+	// origin is the Origin header to send; the site's own by default.
+	origin string
 }
 
 func newBrowser(t *testing.T) *browser {
@@ -34,7 +36,8 @@ func newBrowser(t *testing.T) *browser {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return &browser{t: t, base: newSite(t).URL, jar: jar}
+	base := newSite(t).URL
+	return &browser{t: t, base: base, jar: jar, origin: base}
 }
 
 func (b *browser) secureURL() *url.URL {
@@ -61,6 +64,7 @@ func (b *browser) do(method, path string, form url.Values) (*http.Response, stri
 		b.t.Fatal(err)
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	req.Header.Set("Origin", b.origin)
 	if c := b.cookieHeader(); c != "" {
 		req.Header.Set("Cookie", c)
 	}
@@ -136,6 +140,14 @@ func TestAccountLoginRefusesAMissingCookie(t *testing.T) {
 	res, _ := newBrowser(t).do(http.MethodPost, "/account/login", url.Values{"name": {"ada"}})
 	if res.StatusCode != http.StatusBadRequest {
 		t.Errorf("400 expected, got %d", res.StatusCode)
+	}
+}
+
+func TestAccountLoginRefusesAnotherOrigin(t *testing.T) {
+	b := newBrowser(t)
+	b.origin = "https://x.github.io"
+	if res := b.signIn("ada"); res.StatusCode != http.StatusForbidden {
+		t.Errorf("403 expected, got %d", res.StatusCode)
 	}
 }
 

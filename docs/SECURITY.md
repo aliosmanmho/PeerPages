@@ -157,7 +157,9 @@ page is never told that TURN exists, so a visitor cannot spend your quota.
 
 These are deliberate, documented decisions, not oversights.
 
-1. **`Origin` is sent as the target's own origin** on WebSocket handshakes.
+1. **`Origin` is sent as the target's own origin** on WebSocket handshakes, and
+   on HTTP requests that come from our own page (the origin of `--app-url`). An
+   HTTP request from any other origin keeps its `Origin`.
    Local dev servers (Vite, Socket.IO) check `Origin` and would reject the
    visitor's `github.io` origin, so the tunnel presents itself as a local
    client. Consequence: your local server's origin check cannot distinguish

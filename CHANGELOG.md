@@ -17,7 +17,10 @@ entries are kept per phase, which is how the project was built.
   of that tab does not sign them out. Closing the tab does.
 - PeerPages keeps its own files under `_peerpages/`, so a site with its own
   `/connect/`, `/assets/` or `/favicon.ico` is no longer answered with ours. The
-  connect screen moved to `_peerpages/connect/`; old links are forwarded.
+  connect screen moved to `_peerpages/connect/`; old links are forwarded, and a
+  Service Worker from before the move is replaced on the way.
+- Apps that compare a form's `Origin` with their own host accept forms sent
+  through the tunnel. Pass the address visitors use as `--app-url`.
 - A form that another website sends to the shared site is refused with a 403. The
   agent adds the visitor's cookies itself, so the browser's `SameSite` rule no
   longer covers it.

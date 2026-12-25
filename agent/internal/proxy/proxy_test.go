@@ -490,3 +490,54 @@ func TestCookiesRoundTrip(t *testing.T) {
 		t.Errorf("the next request carried %q, both cookies were expected", second)
 	}
 }
+
+// Frameworks refuse a form whose Origin is not their own host
+// (Django, Rails, SvelteKit, Go's CrossOriginProtection). Seen from the
+// site, our page is the site; any other page is not.
+func TestServeOrigin(t *testing.T) {
+	var mu sync.Mutex
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		got = r.Header.Values("Origin")
+	}))
+	defer srv.Close()
+	targets, err := target.Parse([]string{srv.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const app = "https://x.github.io"
+	for _, tc := range []struct{ name, method, app, sent, want string }{
+		{"our own page", "POST", app, app, srv.URL},
+		{"another site", "POST", app, "https://evil.example", "https://evil.example"},
+		{"a look-alike", "POST", app, app + ".evil.example", app + ".evil.example"},
+		{"a hidden origin", "POST", app, "null", "null"},
+		// A worker does not see the Origin of its own pages' fetches.
+		{"a fetch from our own page", "POST", app, "", srv.URL},
+		{"a plain read", "GET", app, "", ""},
+		{"an unknown app address", "POST", "", app, app},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p, err := New(Config{
+				Targets: targets, TargetName: target.DefaultName,
+				MaxBody: 1 << 20, Logger: quietLogger(), AppOrigin: tc.app,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			headers := map[string]string{}
+			if tc.sent != "" {
+				headers["origin"] = tc.sent
+			}
+			p.Serve(context.Background(),
+				protocol.Req{ID: 1, Method: tc.method, Path: "/", Headers: headers}, nil, &fakeSink{})
+			mu.Lock()
+			defer mu.Unlock()
+			if joined := strings.Join(got, ","); joined != tc.want {
+				t.Errorf("the site got Origin %q, expected %q", joined, tc.want)
+			}
+		})
+	}
+}

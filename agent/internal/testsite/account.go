@@ -11,7 +11,7 @@ import (
 )
 
 // The account pages: an ordinary app with a sign-in, the way a framework
-// would do it. A form token tied to a cookie, a Secure session cookie, a
+// would do it. A check of Origin, a form token tied to a cookie, a Secure session cookie, a
 // redirect after the POST, and a WebSocket that knows who opened it.
 
 const (
@@ -70,6 +70,10 @@ func (a *accounts) loginPage(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (a *accounts) login(w http.ResponseWriter, r *http.Request) {
+	if r.Header.Get("Origin") != "http://"+r.Host {
+		http.Error(w, "the form came from another origin", http.StatusForbidden)
+		return
+	}
 	c, err := r.Cookie(csrfCookie)
 	if err != nil || c.Value == "" ||
 		subtle.ConstantTimeCompare([]byte(c.Value), []byte(r.PostFormValue("token"))) != 1 {

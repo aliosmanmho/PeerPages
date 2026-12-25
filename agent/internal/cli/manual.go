@@ -66,6 +66,7 @@ func runManual(ctx context.Context, cfg *ServeConfig, stdin io.Reader, stdout io
 		Logger:       log,
 		Verbose:      cfg.Verbose,
 		InjectWSShim: cfg.InjectWSShim,
+		AppOrigin:    appOrigin(cfg.AppURL),
 		Jar:          jar,
 	})
 	if err != nil {

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <title>PeerPages</title>
+    <!--
+      The connect screen used to live here. Old links still point at this
+      page, and so does the Service Worker of a visitor who was here before
+      it moved. With a tunnel open this path is the shared site's.
+    -->
+    <script>
+      location.replace("../_peerpages/connect/" + location.search + location.hash);
+    </script>
+  </head>
+  <body>
+    <noscript>PeerPages needs JavaScript.</noscript>
+  </body>
+</html>

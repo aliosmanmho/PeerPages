@@ -9,24 +9,27 @@ import { isTunneled, localPath, scopeFromSrc } from "./ws-shim";
  */
 
 describe("scopeFromSrc", () => {
-  it("it takes the shim's directory as the scope root", () => {
-    expect(scopeFromSrc("https://x.github.io/PeerPages/ws-shim.js", "https://x.github.io/")).toBe(
-      "/PeerPages/",
-    );
+  it("it finds the scope root the shim is served under", () => {
+    expect(
+      scopeFromSrc("https://x.github.io/PeerPages/_peerpages/ws-shim.js", "https://x.github.io/"),
+    ).toBe("/PeerPages/");
   });
 
   it("served at the root it is /", () => {
-    expect(scopeFromSrc("https://x.io/ws-shim.js", "https://x.io/")).toBe("/");
+    expect(scopeFromSrc("https://x.io/_peerpages/ws-shim.js", "https://x.io/")).toBe("/");
   });
 
   it("it resolves a relative src", () => {
-    expect(scopeFromSrc("ws-shim.js", "https://x.io/PeerPages/page")).toBe("/PeerPages/");
+    expect(scopeFromSrc("_peerpages/ws-shim.js", "https://x.io/PeerPages/page")).toBe(
+      "/PeerPages/",
+    );
   });
 
   // Inventing a scope from an unexpected src means trimming paths
   // wrongly: the safe side is "/".
   it("with an unexpected file name it returns /", () => {
     expect(scopeFromSrc("https://x.io/PeerPages/baska.js", "https://x.io/")).toBe("/");
+    expect(scopeFromSrc("https://x.io/PeerPages/ws-shim.js", "https://x.io/")).toBe("/");
     expect(scopeFromSrc(undefined, "https://x.io/")).toBe("/");
     expect(scopeFromSrc("::::", "not-a-url")).toBe("/");
   });

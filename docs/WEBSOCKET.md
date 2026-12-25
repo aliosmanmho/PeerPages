@@ -32,7 +32,7 @@ visitor tab                               tunnel-owner tab          your machine
    `x-peerpages-ws-shim: 1` header to HTML responses. **It does not touch
    the body.**
 2. When the Service Worker sees that header it injects
-   `<script src="…/ws-shim.js">` into the HTML stream after `<head>` and
+   `<script src="…/_peerpages/ws-shim.js">` into the HTML stream after `<head>` and
    serves that file from its own bundle (it never goes through the
    tunnel).
 3. The shim wraps `window.WebSocket`. For the addresses it takes into the

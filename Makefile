@@ -55,7 +55,7 @@ testdata: ## The generated files for the test site (the 5 MB big.bin)
 	@if [ -d $(AGENT)/internal/testsite/gen ]; then 		cd $(AGENT) && go run ./internal/testsite/gen; 	else 		echo "the testsite generator does not exist yet (phase 1.3), skipped"; 	fi
 
 clean: ## Remove the generated files
-	rm -rf $(WEB)/dist $(WEB)/test-results $(WEB)/playwright-report dist
+	rm -rf $(WEB)/dist $(WEB)/dist-root $(WEB)/test-results $(WEB)/playwright-report dist
 	rm -f $(AGENT)/peerpages $(AGENT)/peerpages.exe $(AGENT)/testdata/site/big.bin
 
 release-snapshot: ## A local snapshot build with goreleaser (it does NOT publish)

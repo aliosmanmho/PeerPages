@@ -35,7 +35,7 @@ jobs:
         run: |
           test -f dist/sw.js            # at the scope root, unhashed
           test -f dist/index.html       # the bootloader
-          test -f dist/connect/index.html  # the connect screen
+          test -f dist/_peerpages/connect/index.html  # the connect screen
 
   agent:
     name: agent (lint + unit tests)

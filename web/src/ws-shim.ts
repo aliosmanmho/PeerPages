@@ -33,7 +33,8 @@ type ReadyState = typeof CONNECTING | typeof OPEN | typeof CLOSING | typeof CLOS
 const INSTALLED = "__peerpagesWsShim";
 
 /**
- * The directory the shim is served from = the app shell's scope root.
+ * The app shell's scope root: what is left of the shim's own URL once
+ * WS_SHIM_FILE is taken off its end.
  *
  * Computed from `document.currentScript`: no value is injected, so
  * neither the agent nor the SW has to know the scope prefix.

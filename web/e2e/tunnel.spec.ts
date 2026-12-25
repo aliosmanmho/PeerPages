@@ -25,7 +25,7 @@ import {
 const BASE = "/PeerPages/";
 // The connect screen is NOT at the scope root: that root belongs to the
 // local site (the decision and its reasoning: BRIEF section 8).
-const CONNECT = `${BASE}connect/`;
+const CONNECT = `${BASE}_peerpages/connect/`;
 
 let site: TestSite;
 let agent: Agent;

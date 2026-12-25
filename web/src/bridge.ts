@@ -192,11 +192,11 @@ export const RECONNECT_WINDOW_MS = 60_000;
  * Path the shim is served from (under the scope root).
  *
  * It does NOT have to match the agent: the agent only adds the
- * `x-peerpages-ws-shim` header, the SW decides the path. But
- * `isAppShellPath` has to know this name, or the shim's own request goes
- * into the tunnel.
+ * `x-peerpages-ws-shim` header, the SW decides the path. But it has to be
+ * inside `SHELL_DIR` (src/base.ts), or the shim's own request goes into the
+ * tunnel.
  */
-export const WS_SHIM_FILE = "ws-shim.js";
+export const WS_SHIM_FILE = "_peerpages/ws-shim.js";
 
 /**
  * The marker the agent adds to HTML responses (phase 6).

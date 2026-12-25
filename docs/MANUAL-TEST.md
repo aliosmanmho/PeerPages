@@ -169,7 +169,7 @@ If you want to try your own relay list (BRIEF section 4: the user can
 change the list):
 
 ```
-http://localhost:4173/PeerPages/connect/?relay=wss://nos.lol&relay=wss://nostr.mom#npub1…
+http://localhost:4173/PeerPages/_peerpages/connect/?relay=wss://nos.lol&relay=wss://nostr.mom#npub1…
 ```
 
 ## 6. Browse the site — a checklist
@@ -198,11 +198,11 @@ scroll in the agent's terminal (the paths are masked: `/*3/*5`; use
 
 ## 7. What happens when the tunnel closes
 
-1. **Close** the tunnel-owner tab (`/connect/`).
+1. **Close** the tunnel-owner tab (`/_peerpages/connect/`).
 2. **Refresh** the site tab.
 
 Expected: it falls back to the connect screen
-(`/PeerPages/connect/`). With no tunnel to find, the Service Worker
+(`/PeerPages/_peerpages/connect/`). With no tunnel to find, the Service Worker
 redirects the navigation there; subresource requests answer `503`.
 
 On the Nostr path the agent **keeps running**: when a new visitor opens
@@ -242,7 +242,7 @@ The agent is now waiting for an offer from you. Leave the terminal open.
 In the browser:
 
 ```
-http://localhost:4173/PeerPages/connect/
+http://localhost:4173/PeerPages/_peerpages/connect/
 ```
 
 - The **Service Worker** step in the status line has to turn green
@@ -664,7 +664,7 @@ The automated counterpart: `cd web && npx playwright test i18n`.
 | The connection path says "through TURN" | The expected behaviour: no direct path could be built and the traffic goes over the relay. The encryption continues (DTLS), but the quota is being spent. |
 | "the relays could not be reached" | The network may be blocking WebSocket. Pass your own relay with `--relay`. |
 | A peer-id error | You did not copy everything after the `#` in the URL. An npub is 63 characters. |
-| The site tab falls back to the connect screen | The tunnel-owner tab is closed. Make sure the `/connect/` tab is open. |
+| The site tab falls back to the connect screen | The tunnel-owner tab is closed. Make sure the `/_peerpages/connect/` tab is open. |
 | Subresources answer 503 | The same cause: there is no tunnel. If the connect screen says "reconnecting", wait a few seconds: during a drop the SW holds a request for a while (10 s for a subresource, 3 s for a navigation) before falling back to 503. |
 | "reconnecting" never ends | The agent really is down, or the relays cannot be reached. Look at the agent's terminal: does it say `relays 0/N`? |
 | The tunnel does not come back after a wake | While the tab is in the background the backoff slows down; switch to the tab (focus resets the backoff) or press "Try now". |

@@ -1,6 +1,7 @@
 # node / web
 node_modules/
 web/dist/
+web/dist-root/
 web/.vite/
 web/test-results/
 web/playwright-report/

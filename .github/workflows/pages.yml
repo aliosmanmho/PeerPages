@@ -82,9 +82,9 @@ jobs:
         working-directory: web
         run: |
           test -f dist/index.html
-          test -f dist/connect/index.html
+          test -f dist/_peerpages/connect/index.html
           test -f dist/sw.js
-          test -f dist/ws-shim.js
+          test -f dist/_peerpages/ws-shim.js
 
       - name: CNAME (when a custom domain was given)
         if: vars.PAGES_CNAME != ''

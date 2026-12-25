@@ -18,7 +18,7 @@ import path from "node:path";
 const ROOT = path.resolve(import.meta.dirname, "..");
 
 // Directories and files that are never scanned.
-const SKIP_DIRS = ["node_modules", "dist", ".git", "docs/img", "test-results"];
+const SKIP_DIRS = ["node_modules", "dist", "dist-root", ".git", "docs/img", "test-results"];
 const SKIP_FILES = [
   "scripts/check-language.mjs",
   "package-lock.json",

@@ -15,6 +15,9 @@ entries are kept per phase, which is how the project was built.
   never came back, so no sign-in worked. Cookies no longer reach the browser.
 - The connect tab remembers who the visitor is, so a dropped tunnel or a refresh
   of that tab does not sign them out. Closing the tab does.
+- PeerPages keeps its own files under `_peerpages/`, so a site with its own
+  `/connect/`, `/assets/` or `/favicon.ico` is no longer answered with ours. The
+  connect screen moved to `_peerpages/connect/`; old links are forwarded.
 
 ### Link preview
 

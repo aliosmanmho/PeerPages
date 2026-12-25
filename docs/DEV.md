@@ -96,10 +96,11 @@ hide the deploy's own failure behind the noise.
 
 | Path | What |
 |---|---|
-| `/<base>/` | **The local site's root.** With the tunnel open the SW proxies this. With no tunnel a small bootloader is served: it installs the SW and moves on to `connect/`. |
-| `/<base>/connect/` | **The connect screen and the tunnel-owner page.** The SW never sends this path through the tunnel, so the tunnel survives even if this tab is refreshed. |
+| `/<base>/` | **The local site's root.** With the tunnel open the SW proxies this. With no tunnel a small bootloader is served: it installs the SW and moves on to `_peerpages/connect/`. |
+| `/<base>/_peerpages/connect/` | **The connect screen and the tunnel-owner page.** The SW never sends this path through the tunnel, so the tunnel survives even if this tab is refreshed. |
 | `/<base>/sw.js` | The Service Worker. It has to be unhashed and at the scope root. |
-| `/<base>/assets/…` | The app shell's JS and CSS files. |
+| `/<base>/_peerpages/…` | Every other app shell file: `assets/` and `ws-shim.js`. One reserved name, so `/connect/`, `/assets/` and `/favicon.ico` stay the local site's. |
+| `/<base>/connect/` | With no Service Worker yet, a page that forwards an old link to `_peerpages/connect/`. With the tunnel open it is the local site's. |
 
 The reasoning is in BRIEF section 8 ("the app shell and the local site's
 root both want the same URL"). The SW derives its scope **at runtime**
@@ -111,11 +112,12 @@ from `registration.scope` (`src/sw.ts`), not from a build-time constant.
 in order:
 
 1. `vite build` — the two HTML entries (`index.html` the bootloader,
-   `connect/index.html` the connect screen) and the hashed `assets/`.
+   `_peerpages/connect/index.html` the connect screen) and the hashed
+   `_peerpages/assets/`.
 2. `vite build --config vite.sw.config.ts` — the Service Worker,
    `dist/sw.js`.
 3. `vite build --config vite.shim.config.ts` — the WebSocket shim,
-   `dist/ws-shim.js` (phase 6). NOT a module but a classic IIFE: it is
+   `dist/_peerpages/ws-shim.js` (phase 6). NOT a module but a classic IIFE: it is
    injected into the visitor's page and has to run before the page's own
    scripts.
 

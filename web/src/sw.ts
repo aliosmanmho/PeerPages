@@ -15,7 +15,7 @@
  *    connect screen and subresources get a 503.
  */
 
-import { isAppShellPath } from "./base";
+import { isAppShellPath, SHELL_DIR } from "./base";
 import {
   type BridgeResponse,
   type BridgeResponseHead,
@@ -204,9 +204,9 @@ async function handle(request: Request, url: URL): Promise<Response> {
 
   if (!client) {
     if (request.mode === "navigate") {
-      // Back to the connect screen; connect/ opens without the tunnel.
+      // Back to the connect screen, which opens without the tunnel.
       return Response.redirect(
-        new URL(`${SCOPE_PATH}connect/`, self.location.origin).toString(),
+        new URL(`${SCOPE_PATH}${SHELL_DIR}connect/`, self.location.origin).toString(),
         302,
       );
     }

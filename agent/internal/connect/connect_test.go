@@ -307,6 +307,15 @@ func (v *visitor) connect(d time.Duration) {
 
 	deadline := time.After(d)
 	answered := false
+	// The relay does not order events: a candidate can overtake the answer,
+	// and pion refuses it until the answer is applied. Dropping it left the
+	// tunnel with no route now and then.
+	var early []webrtc.ICECandidateInit
+	addCandidate := func(c webrtc.ICECandidateInit) {
+		if err := v.pc.AddICECandidate(c); err != nil {
+			v.t.Logf("the candidate could not be added (may be harmless): %v", err)
+		}
+	}
 
 	for {
 		select {
@@ -333,16 +342,21 @@ func (v *visitor) connect(d time.Duration) {
 				v.t.Fatalf("the answer could not be applied: %v", err)
 			}
 			answered = true
+			for _, c := range early {
+				addCandidate(c)
+			}
+			early = nil
 		case signaling.TypeCandidate:
 			if msg.SID != v.sid {
 				continue
 			}
 			mid := msg.Mid
-			if err := v.pc.AddICECandidate(webrtc.ICECandidateInit{
-				Candidate: msg.Candidate, SDPMid: &mid,
-			}); err != nil {
-				v.t.Logf("the candidate could not be added (may be harmless): %v", err)
+			c := webrtc.ICECandidateInit{Candidate: msg.Candidate, SDPMid: &mid}
+			if !answered {
+				early = append(early, c)
+				continue
 			}
+			addCandidate(c)
 		case signaling.TypeBye:
 			v.t.Fatalf("the agent sent a bye: %s", msg.Reason)
 		case signaling.TypeOffer:

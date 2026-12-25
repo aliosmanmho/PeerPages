@@ -18,6 +18,9 @@ entries are kept per phase, which is how the project was built.
 - PeerPages keeps its own files under `_peerpages/`, so a site with its own
   `/connect/`, `/assets/` or `/favicon.ico` is no longer answered with ours. The
   connect screen moved to `_peerpages/connect/`; old links are forwarded.
+- A form that another website sends to the shared site is refused with a 403. The
+  agent adds the visitor's cookies itself, so the browser's `SameSite` rule no
+  longer covers it.
 
 ### Link preview
 

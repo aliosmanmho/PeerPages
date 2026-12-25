@@ -848,6 +848,8 @@ declare global {
       iceRoute: () => string;
       /** Number of open WebSocket sessions (phase 6). */
       wsSessions: () => number;
+      /** Closes the peer connection, as a lost network would. */
+      dropPeer: () => void;
     };
   }
 }
@@ -859,6 +861,11 @@ window.__peerpages = {
   connState: () => supervisor?.currentState ?? "idle",
   iceRoute: () => iceRoute,
   wsSessions: () => tunnel?.socketCount ?? 0,
+  dropPeer: () => {
+    nostrSession?.pc.close();
+    // Closing it ourselves fires no event on this side.
+    onTunnelLost("closed");
+  },
   ping: async () => (tunnel ? tunnel.ping() : Promise.reject(new Error("no tunnel"))),
   makeOffer: () => makeOffer(),
   offer: () => el.offerOutput?.value ?? "",

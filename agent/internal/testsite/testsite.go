@@ -109,6 +109,7 @@ func BigFileSHA256() string {
 //     rewriting test)
 //   - `/sse` -> text/event-stream (`?n=`, `?delay=`, `?keepalive=`)
 //   - `/ws`  -> a WebSocket echo (`?close=`, `?proto=`)
+//   - `/account/…` -> a signed-in app (account.go)
 func Handler(root string) http.Handler {
 	fileServer := http.FileServer(http.Dir(root))
 	mux := http.NewServeMux()
@@ -132,6 +133,7 @@ func Handler(root string) http.Handler {
 
 	mux.HandleFunc("/sse", sseHandler)
 	mux.HandleFunc("/ws", wsHandler)
+	registerAccount(mux)
 
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		// Mark big.bin as a browser download.

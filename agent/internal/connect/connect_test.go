@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"net/http"
 	"sync"
 	"testing"
 	"time"
@@ -57,6 +58,8 @@ type visitor struct {
 	// target is the target name announced in the offer; when empty the
 	// field is not sent at all.
 	target string
+	// vid is the visitor id announced in the offer, like target.
+	vid    string
 	pc     *webrtc.PeerConnection
 	ctrl   *webrtc.DataChannel
 	data   *webrtc.DataChannel
@@ -65,6 +68,11 @@ type visitor struct {
 	ctrlCh chan protocol.Msg
 	ready  chan struct{}
 	once   sync.Once
+	// offered closes once the offer is out. The agent skips a candidate for
+	// a sid it does not know yet, and with a relay-only agent no other
+	// route makes up for the lost one.
+	offered   chan struct{}
+	offerOnce sync.Once
 }
 
 type codec interface {
@@ -109,7 +117,7 @@ func startAgent(t *testing.T, relayURL, secret string) *agentFixture {
 		Identity: id,
 		Pool:     pool,
 		Sealer:   sealer,
-		NewProxy: func(string) (tunnel.Proxy, error) { return echoProxy{}, nil },
+		NewProxy: func(string, http.CookieJar) (tunnel.Proxy, error) { return echoProxy{}, nil },
 		Targets:  []string{"default"},
 		// No STUN: on loopback the host candidates are enough and the test
 		// stays fast.
@@ -177,8 +185,9 @@ func newVisitor(t *testing.T, a *agentFixture, secret string) *visitor {
 	v := &visitor{
 		t: t, id: id, pool: pool, codec: c,
 		agent: a.id.PublicKey, sid: sid, pc: pc,
-		ctrlCh: make(chan protocol.Msg, 64),
-		ready:  make(chan struct{}),
+		ctrlCh:  make(chan protocol.Msg, 64),
+		ready:   make(chan struct{}),
+		offered: make(chan struct{}),
 	}
 
 	// The VISITOR opens the channels.
@@ -220,6 +229,11 @@ func newVisitor(t *testing.T, a *agentFixture, secret string) *visitor {
 		mid := "0"
 		if j := cand.ToJSON(); j.SDPMid != nil && *j.SDPMid != "" {
 			mid = *j.SDPMid
+		}
+		select {
+		case <-v.offered:
+		case <-ctx.Done():
+			return
 		}
 		v.send(signaling.Msg{
 			Type: signaling.TypeCandidate, SID: sid,
@@ -270,7 +284,9 @@ func (v *visitor) offer() {
 	}
 	v.send(signaling.Msg{
 		Type: signaling.TypeOffer, SID: v.sid, SDP: offer.SDP, Target: v.target,
+		VisitorID: v.vid,
 	})
+	v.offerOnce.Do(func() { close(v.offered) })
 }
 
 // nextSignaling waits for the next signaling message from the agent.
@@ -685,7 +701,7 @@ func TestConfigValidation(t *testing.T) {
 	ok := connect.Config{
 		Identity:      id,
 		Pool:          pool,
-		NewProxy:      func(string) (tunnel.Proxy, error) { return echoProxy{}, nil },
+		NewProxy:      func(string, http.CookieJar) (tunnel.Proxy, error) { return echoProxy{}, nil },
 		Targets:       []string{"default"},
 		MaxSessions:   1,
 		MaxConcurrent: 1,

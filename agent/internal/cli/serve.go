@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"os"
 	osignal "os/signal"
 	"syscall"
@@ -323,11 +324,12 @@ func (f *serveFlags) toConfig(logTo io.Writer) (*ServeConfig, error) {
 // (--inject-ws-shim): without the shim no browser page sends a ws-open,
 // and without the bridge the shim is useless. With the flag omitted it
 // returns nil and ws-open requests are refused with ws-close 1008.
-func (c *ServeConfig) newWSDialer(targetName string) (tunnel.WSDialer, error) {
+func (c *ServeConfig) newWSDialer(targetName string, jar http.CookieJar) (tunnel.WSDialer, error) {
 	return wsbridge.New(wsbridge.Config{
 		Targets:    c.Targets,
 		TargetName: targetName,
 		MaxMessage: c.MaxWSMessage,
+		Jar:        jar,
 		Logger:     c.Logger,
 		Verbose:    c.Verbose,
 	})

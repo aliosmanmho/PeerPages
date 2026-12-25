@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/aliosmanmho/PeerPages/agent/internal/cookies"
 	"github.com/aliosmanmho/PeerPages/agent/internal/proxy"
 	"github.com/aliosmanmho/PeerPages/agent/internal/signal"
 	"github.com/aliosmanmho/PeerPages/agent/internal/stats"
@@ -52,6 +53,11 @@ func runManual(ctx context.Context, cfg *ServeConfig, stdin io.Reader, stdout io
 
 	counters := stats.New(cfg.Targets.Names())
 
+	// One pasted offer is one visitor, and there is no visitor id on this
+	// path: the cookies last as long as this session.
+	jar, releaseJar := cookies.New(cookies.Config{}).Acquire("", targetName)
+	defer releaseJar()
+
 	px, err := proxy.New(proxy.Config{
 		Targets:      cfg.Targets,
 		TargetName:   targetName,
@@ -60,6 +66,7 @@ func runManual(ctx context.Context, cfg *ServeConfig, stdin io.Reader, stdout io
 		Logger:       log,
 		Verbose:      cfg.Verbose,
 		InjectWSShim: cfg.InjectWSShim,
+		Jar:          jar,
 	})
 	if err != nil {
 		return err
@@ -68,7 +75,7 @@ func runManual(ctx context.Context, cfg *ServeConfig, stdin io.Reader, stdout io
 	// When the bridge is off it stays nil and ws-open is refused.
 	var wsDialer tunnel.WSDialer
 	if cfg.InjectWSShim {
-		if wsDialer, err = cfg.newWSDialer(targetName); err != nil {
+		if wsDialer, err = cfg.newWSDialer(targetName, jar); err != nil {
 			return err
 		}
 	}

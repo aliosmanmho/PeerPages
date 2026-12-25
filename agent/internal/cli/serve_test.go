@@ -203,7 +203,7 @@ func TestServeFlagsValidation(t *testing.T) {
 		if factory == nil {
 			t.Fatal("the dialer factory is nil")
 		}
-		if _, err := factory(cfg.ManualTarget); err != nil {
+		if _, err := factory(cfg.ManualTarget, nil); err != nil {
 			t.Errorf("the dialer could not be built: %v", err)
 		}
 		if !strings.Contains(cfg.wsNote(), "on,") {

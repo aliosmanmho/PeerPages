@@ -48,6 +48,10 @@ type Config struct {
 	// HandshakeTimeout bounds the handshake; DefaultHandshakeTimeout when
 	// 0.
 	HandshakeTimeout time.Duration
+	// Jar holds the visitor's cookies for this target; nil means none are
+	// sent. The same jar as the proxy's, so a socket belongs to whoever
+	// signed in.
+	Jar http.CookieJar
 	// Logger is mandatory.
 	Logger *slog.Logger
 	// Verbose turns off path masking in logs.
@@ -102,6 +106,7 @@ func (d *Dialer) Dial(ctx context.Context, open protocol.WSOpen) (tunnel.WSConn,
 
 	//nolint:bodyclose // the library: "You never need to close resp.Body yourself"
 	conn, resp, err := websocket.Dial(hsCtx, wsURL.String(), &websocket.DialOptions{
+		HTTPClient:   &http.Client{Jar: d.cfg.Jar},
 		Subprotocols: open.Protos,
 		// Origin: local servers (Vite, Socket.IO) check Origin and would
 		// refuse the visitor's github.io origin. The tunnel behaves like a

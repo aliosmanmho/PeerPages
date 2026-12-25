@@ -56,6 +56,9 @@ type Config struct {
 	Timeout time.Duration
 	// Client is the HTTP client to use; a default is built when nil.
 	Client *http.Client
+	// Jar holds the visitor's cookies for this target; nil means none are
+	// kept. It is not applied to a Client passed in from outside.
+	Jar http.CookieJar
 	// Logger is mandatory.
 	Logger *slog.Logger
 	// Verbose turns off path masking in logs.
@@ -94,6 +97,7 @@ func New(cfg Config) (*Proxy, error) {
 	client := cfg.Client
 	if client == nil {
 		client = &http.Client{
+			Jar: cfg.Jar,
 			// The agent does NOT FOLLOW redirects: a 3xx response goes to
 			// the visitor and Location is rewritten to a relative path.
 			// That way the redirect target resolves in the visitor's

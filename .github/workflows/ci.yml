@@ -33,6 +33,7 @@ jobs:
         run: node scripts/build.mjs /PeerPages/
       - name: The expected output files
         run: |
+          test -f dist/.nojekyll        # or a branch deploy drops _peerpages/
           test -f dist/sw.js            # at the scope root, unhashed
           test -f dist/index.html       # the bootloader
           test -f dist/_peerpages/connect/index.html  # the connect screen

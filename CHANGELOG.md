@@ -21,6 +21,11 @@ entries are kept per phase, which is how the project was built.
 - A form that another website sends to the shared site is refused with a 403. The
   agent adds the visitor's cookies itself, so the browser's `SameSite` rule no
   longer covers it.
+- A page that is closed or left closes its WebSockets. Each one used to keep its
+  place in `--max-streams`, so after eight page loads an app that opens a socket
+  on every page lost its live connection.
+- `docs/DEV.md` describes a root site without a domain, with a workflow for it in
+  `docs/root-deploy/`. Apps with root-absolute links need one.
 
 ### Link preview
 

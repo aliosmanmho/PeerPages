@@ -94,6 +94,18 @@ function install(): void {
     location.href,
   );
 
+  /**
+   * The sockets this page has open.
+   *
+   * A browser closes a page's sockets with the page, but it knows nothing
+   * about these. Left open, each one would keep its place in the agent's
+   * stream budget (--max-streams).
+   */
+  const live = new Set<PeerPagesWebSocket>();
+  window.addEventListener("pagehide", () => {
+    for (const socket of live) socket.close(1001);
+  });
+
   class PeerPagesWebSocket extends EventTarget implements WebSocket {
     static readonly CONNECTING = CONNECTING;
     static readonly OPEN = OPEN;
@@ -139,6 +151,7 @@ function install(): void {
         this.fail(1011, "peerpages: no service worker");
         return;
       }
+      live.add(this);
       controller.postMessage({ type: "bridge-ws-open", path: localPath(abs, scope), protos }, [
         channel.port2,
       ]);
@@ -216,6 +229,7 @@ function install(): void {
       if (this.readyState === CLOSED) return;
       const wasClean = this.readyState !== CONNECTING && code === 1000;
       this.readyState = CLOSED;
+      live.delete(this);
       this.port?.close();
       this.port = null;
       this.fire(new CloseEvent("close", { code, reason, wasClean }), "onclose");

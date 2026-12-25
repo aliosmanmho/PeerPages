@@ -628,6 +628,39 @@ es.onmessage = (e) => console.log(new Date().toISOString(), e.data);
 - [ ] When you close the tab the stream closes in the agent's log (no
       resource leak).
 
+## Trying an app that needs a sign-in (phase 9)
+
+The automated counterpart: `cd web && npx playwright test signed-in root`.
+
+Such an app usually has root-absolute links, so serve the app shell at the root:
+
+```bash
+cd web && node scripts/build.mjs / && npx vite preview --port 4174
+cd agent && go run . serve --target http://localhost:3000 --inject-ws-shim --app-url http://localhost:4174/
+```
+
+1. Open the URL the agent prints and follow the link to the site.
+2. Sign in. You have to land where the app sends a signed-in user.
+3. Use something live (a chat, a counter): it has to work.
+4. Turn the network off and on again, or refresh the connect tab. After the
+   reconnect you have to be signed in still.
+5. Open the same URL in a private window: that visitor must **not** be signed in.
+6. Restart the agent: you are signed out, and signing in again works.
+
+**Tried on 2026-12-25** with a private Blazor Server app (Blazor Server on .NET 10: a
+sign-in with an antiforgery token, `<base href="/">`, a strict CSP, a SignalR
+circuit), in headless Chromium with everything on one machine and a local relay:
+
+| Step | Result |
+|---|---|
+| Sign in with a local test account | worked |
+| Open a character, start a chat, send a message | an answer arrived |
+| Open sockets after four pages | 1 (3 before the fix in the shim) |
+| Drop the peer connection | reconnected within a second or two, still signed in, the page's circuit came back |
+| A second visitor | lands on the sign-in page |
+
+Not tried: two devices, a real relay, a voice call (the microphone).
+
 ## The language of the page (phase 8)
 
 The connect screen is English by default and Turkish can be chosen.

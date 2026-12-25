@@ -397,6 +397,19 @@ choice is remembered, and `?lang=zz` falls back to English with a console
 warning instead of an error. Publishing again went through the `gh-pages`
 branch (26 s), because Actions is still billing-locked.
 
+### Phase 9 — apps that need a sign-in — **built, not yet published**
+- Cookies are kept in the agent, one jar per visitor and target; the offer
+  carries a visitor id so a reconnect finds the same jar.
+- Our files moved under `_peerpages/`, so a root deploy leaves every ordinary
+  path to the shared site.
+- The Service Worker refuses a form sent from another site.
+
+**Acceptance:** an ordinary signed-in app works through the tunnel and
+survives a dropped connection. **Status:** met on one machine —
+`web/e2e/signed-in.spec.ts` and `root.spec.ts` verify it, and a real Blazor
+Server app was tried by hand (`docs/MANUAL-TEST.md`). Two devices and the
+live site have not been tried.
+
 ## 6. The security principles (they hold in every phase)
 
 1. The agent never makes a request to a host that was not given on the
@@ -452,7 +465,8 @@ branch (26 s), because Actions is still billing-locked.
   that tab sends its own URL through the tunnel and the tunnel closes
   itself.
   **The chosen solution:** the connect screen and the tunnel-owner page
-  live at `/peerpages/connect/`; the scope root (`/peerpages/`) is the
+  live at `/peerpages/connect/` (`/peerpages/_peerpages/connect/` since
+  phase 9); the scope root (`/peerpages/`) is the
   local site's root. The tunnel-owner page's URL never goes through the
   tunnel, so the tunnel survives even when that tab is refreshed. On the
   first visit (with no SW yet) the scope root serves a small bootloader:
@@ -460,9 +474,11 @@ branch (26 s), because Actions is still billing-locked.
   `#peer-id` URL form from the README was kept.
 
   Note: as long as the scope is under a subpath, the local site's
-  ROOT-ABSOLUTE paths (`/style.css`) fall outside the scope in every case
-  and the SW cannot catch them. That is a structural boundary of GitHub
-  Pages project pages; it goes away with a custom domain or a user page
+  ROOT-ABSOLUTE paths (`/style.css`) are not served through the tunnel.
+  **(Corrected in phase 9:** only a NAVIGATION to such a path is out of the
+  SW's reach. A subresource of a page the SW controls does reach it whatever
+  its path is; `sw.ts` skips it itself, because it cannot tell the site's
+  `/style.css` from another project page's.**)** The boundary goes away with a custom domain or a user page
   (`user.github.io/`). It should be written honestly into the README's
   "limits" section. **(Done in phase 7:** in the public README's "Honest
   limits" section and in the custom domain item of the FAQ.**)**
@@ -803,6 +819,36 @@ branch (26 s), because Actions is still billing-locked.
   sharing tool" in the README.
 - The agent is Go; if a .NET agent is wanted it becomes a separate phase
   as `agent-dotnet/`.
+
+- **(Decided in phase 9) Cookies live in the agent, not in the browser.** A
+  browser ignores `Set-Cookie` on a response a Service Worker made, so no
+  sign-in ever worked. Keeping the jar in the page would have left the
+  WebSocket handshake without cookies and put `HttpOnly` cookies within a
+  script's reach. Every connection has a new keypair and `sid`, so the offer
+  carries a visitor id (`vid`) that says who is back
+  (`protocol/signaling.md`). The price: the browser no longer applies
+  `SameSite`, and the SW has to (`docs/SECURITY.md`).
+
+- **(Decided in phase 9) Our files live under `_peerpages/`.** At a root
+  deploy `/connect/` and `/assets/` are ordinary names that belong to the
+  shared site. Only `sw.js` stays at the scope root, since its location sets
+  its scope. `connect/` still forwards, for old links and for a Service
+  Worker installed before the move.
+
+- **(Found in phase 9 and CLOSED) A page that went away kept its sockets.**
+  The browser closes a page's own WebSockets but knows nothing about the
+  shim's, so each page load used up one of the 8 streams and the ninth was
+  refused with 1013. It showed up while trying a Blazor app, which opens a
+  socket on every page. The shim closes them on `pagehide` now; a tab that
+  crashes still leaves its socket until the tunnel closes.
+
+- **(Seen in phase 9, OPEN) A candidate that overtakes the offer or the
+  answer is dropped,** on both sides (`onCandidate` in
+  `agent/internal/connect/connect.go`, `web/src/nostr/connect.ts`). Relays do
+  not order events. It rarely matters, because the other side's candidates
+  usually suffice; with a relay-only agent the connection fails and has to be
+  tried again. The Go tests failed on it now and then, so the test visitor no
+  longer drops them; the product still does.
 
 ## 9. The technology choices (a summary)
 

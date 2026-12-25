@@ -86,15 +86,7 @@ test("a visitor signs in, and so does their WebSocket", async ({ context }) => {
   const [tab] = await Promise.all([context.waitForEvent("page"), owner.click("#link-site")]);
   await signIn(tab, "ada");
 
-  const said = await tab.evaluate(
-    () =>
-      new Promise<string>((resolve, reject) => {
-        const ws = new WebSocket(`ws://${location.host}/account/ws`);
-        ws.onmessage = (ev) => resolve(String(ev.data));
-        ws.onclose = (ev) => reject(new Error(`closed: ${ev.code} ${ev.reason}`));
-      }),
-  );
-  expect(said).toBe("ada");
+  expect(await openAccountSocket(tab)).toBe("ada");
 
   // Neither the cookies nor the id they are kept under are in the site's
   // reach.
@@ -172,6 +164,40 @@ test("another website cannot send a form as the visitor", async ({ context }) =>
   }
   await expectSignedIn(tab, "ada");
 });
+
+// The agent bounds the open sockets (--max-streams, 8 by default). A page
+// that went away without closing its socket kept its place, so an app that
+// opens one on every page stopped working after eight of them.
+test("a page that goes away gives its socket back", async ({ context }) => {
+  const owner = await openTunnel(context);
+  const tab = await context.newPage();
+  await signIn(tab, "ada");
+
+  for (let i = 0; i < 10; i++) {
+    await tab.reload();
+    expect(await openAccountSocket(tab), `page ${i + 1}`).toBe("ada");
+  }
+  await expect
+    .poll(() => owner.evaluate(() => window.__peerpages?.wsSessions()), { timeout: 5_000 })
+    .toBe(1);
+
+  await tab.close();
+  await expect
+    .poll(() => owner.evaluate(() => window.__peerpages?.wsSessions()), { timeout: 5_000 })
+    .toBe(0);
+});
+
+/** Opens the account socket and returns the first thing it says. */
+function openAccountSocket(tab: Page): Promise<string> {
+  return tab.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const ws = new WebSocket(`ws://${location.host}/account/ws`);
+        ws.onmessage = (ev) => resolve(String(ev.data));
+        ws.onclose = (ev) => resolve(`closed: ${ev.code} ${ev.reason}`);
+      }),
+  );
+}
 
 function serveForm(action: string): Promise<Server> {
   const server = createServer((_req, res) => {

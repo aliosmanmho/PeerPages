@@ -88,6 +88,30 @@ The technical gain of a root deploy is not just cosmetic: the local site's
 scope. Under a subpath those paths fall outside the scope and the SW
 cannot catch them (the structural boundary in BRIEF section 8).
 
+### A root site without a domain
+
+GitHub serves a repository named `<org>.github.io` at the root of its origin,
+so an organization gives a root site without buying a domain. The project page
+stays as it is.
+
+1. Create an organization that will host **nothing else**: every page of an
+   origin can act as every other one (`docs/SECURITY.md`, trade-off 9).
+2. In it, create a public repository named `<org>.github.io`.
+3. Copy [`docs/root-deploy/pages.yml`](root-deploy/pages.yml) there as
+   `.github/workflows/pages.yml` and run it from the Actions tab. It builds this
+   repository with base `/`. Run it again after a change here; nothing triggers
+   it on its own.
+   If Actions does not run there, publish from a branch instead: build with
+   `node scripts/build.mjs /`, push the contents of `web/dist` to that
+   repository, and choose that branch under Settings → Pages. Keep the
+   `.nojekyll` file the build puts there: without it GitHub leaves out every
+   folder that starts with `_`, and `_peerpages/` is the whole app shell.
+4. Share with that address:
+
+   ```sh
+   peerpages serve --target http://localhost:3000 --inject-ws-shim --app-url https://<org>.github.io/
+   ```
+
 The workflow does NOT repeat the tests; `ci.yml` already runs lint, the
 unit tests and e2e. Tying the deploy to e2e would slow publishing down and
 hide the deploy's own failure behind the noise.

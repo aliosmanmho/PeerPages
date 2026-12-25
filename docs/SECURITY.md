@@ -110,6 +110,17 @@ local app trusts the browser session. PeerPages does not add authorization in
 front of your app. If `localhost:3000` is an admin panel with no login, sharing
 the URL shares the admin panel.
 
+**A visitor's cookies.** The agent keeps them, in memory, in one jar per visitor
+and target. The browser never sees them, and a `Cookie` header sent by the
+visitor is dropped. At most 64 jars are kept, and one nobody is connected with
+expires after 24 hours (`agent/internal/cookies`).
+
+What names a jar is the **visitor id** (`vid`), 128 random bits the connect tab
+makes and sends inside the encrypted offer. It is a credential: whoever has it
+has that visitor's sign-in. It is never logged, never in a URL and never in an
+error text, and it differs per agent and target. It lives in the tab's
+`sessionStorage`, which the shared site's tab does not share.
+
 ### 4. Someone trying to reach the rest of your network (SSRF)
 
 This is the attack the design takes most seriously, because the agent sits
@@ -175,6 +186,21 @@ These are deliberate, documented decisions, not oversights.
    capability, not a credential for anything else; losing it means your URLs
    stop working, and leaking it means someone else can impersonate your
    peer-id. Back it up, do not commit it (it is in `.gitignore`).
+
+8. **`SameSite` is enforced by us, not the browser.** The agent adds the cookies,
+   so the browser cannot hold them back. The Service Worker refuses with a 403
+   any form navigation that does not come from our own origin
+   (`web/src/cross-site.ts`). A plain link from another site still arrives with
+   the visitor's cookies, so `SameSite=Strict` behaves like `Lax`. A form that
+   hides its origin is refused as well, which breaks the forms of a site that
+   sends `Referrer-Policy: no-referrer`.
+9. **Everything on one origin is trusted.** All pages of `<user>.github.io` share
+   an origin: a script on another project page there can read this page's
+   storage while it is open in the same tab, open a window onto the shared site,
+   and post forms that count as our own. The shared site itself runs on that
+   origin too. A root deploy should therefore live in an organization that hosts
+   nothing else (`docs/DEV.md`), and a target you do not trust should not share
+   an agent with one you sign in to.
 
 ## Out of scope
 

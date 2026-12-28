@@ -84,8 +84,9 @@ Optional: a TURN fallback — on the AGENT side only, no credential reaches the 
   connection and the SW sends each request to the page with
   `postMessage`. With the tunnel page closed, the SW redirects to the
   connect screen.
-- There is **one active tunnel at a time** per origin (the SW scope is per
-  origin). Several projects are chosen with `#peer-id/project-name`, and
+- All open sites share **one origin and one SW**: the first is served at the
+  scope root, each further one under `_peerpages/s/<id>/` (section 8).
+  Several projects are chosen with `#peer-id/project-name`, and
   the target mapping happens on the agent side.
 - The SW cannot catch the local app's own WebSockets (the `fetch` event
   does not cover the WebSocket handshake) → a separate bridge in phase 6:
@@ -850,6 +851,17 @@ live site have not been tried.
   refused with 1013. It showed up while trying a Blazor app, which opens a
   socket on every page. The shim closes them on `pagehide` now; a tab that
   crashes still leaves its socket until the tunnel closes.
+
+- **(Decided after phase 9) Several sites open in one browser.** The first open
+  tunnel gets the scope root, each further one `_peerpages/s/<id>/`, and an
+  address never changes while its tunnel lives. The root still exists because
+  apps with root-absolute links and client-side routers work best there. The SW
+  routes a request by its path, then by the page that made it, and an id it does
+  not know never falls back to another site. Under a prefix three things are
+  rewritten: a root-absolute `Location`, a `Referrer-Policy` that hides the path
+  from our own origin, and `<base href="/">`, which routers such as Blazor's
+  take their root from. No other markup is touched. The connect tab remembers
+  its id and claim, because the SW can be killed at any time.
 
 - **(Seen in phase 9, OPEN) A candidate that overtakes the offer or the
   answer is dropped,** on both sides (`onCandidate` in

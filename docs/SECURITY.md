@@ -203,6 +203,12 @@ These are deliberate, documented decisions, not oversights.
    origin too. A root deploy should therefore live in an organization that hosts
    nothing else (`docs/DEV.md`), and a target you do not trust should not share
    an agent with one you sign in to.
+10. **Sites open side by side can reach each other.** Several shared sites in
+   one browser are pages of one origin. A malicious one can read another's
+   `localStorage` and load its pages, with the sign-in the agent keeps for that
+   visitor. The random id in an address only routes; it is not a protection.
+   Open a site you do not trust in another browser profile, or publish the app
+   shell on a separate domain for it.
 
 ## Out of scope
 

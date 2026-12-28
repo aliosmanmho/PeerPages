@@ -21,6 +21,29 @@ const BASE = "/PeerPages/";
 // 127.0.0.1 cannot be reached. localhost counts as a secure context too,
 // so the Service Worker works.
 const ORIGIN = `http://localhost:${PORT}`;
+/** A second copy with base "/", the way a root deploy serves it (root.spec.ts). */
+const ROOT_PORT = 4174;
+
+/**
+ * The build happens HERE rather than in globalSetup: Playwright starts
+ * webServer BEFORE globalSetup, and with no dist yet the preview exits.
+ * `base` is passed through an environment variable rather than the CLI
+ * (scripts/build.mjs), so the build and the preview use the same value.
+ *
+ * --bypass-lock: Vite allows one preview per project, and these two serve
+ * different directories on different ports.
+ */
+function appShell(port: number, base: string, outDir: string) {
+  return {
+    command: `node scripts/build.mjs ${base} && npx vite preview --port ${port} --strictPort --bypass-lock`,
+    env: { PEERPAGES_BASE: base, PEERPAGES_OUT_DIR: outDir },
+    url: `http://localhost:${port}${base}`,
+    reuseExistingServer: !process.env.CI,
+    timeout: 60_000,
+    stdout: "ignore",
+    stderr: "pipe",
+  } as const;
+}
 
 export default defineConfig({
   testDir: "e2e",
@@ -56,18 +79,5 @@ export default defineConfig({
     },
   ],
 
-  webServer: {
-    // The build happens HERE rather than in globalSetup: Playwright
-    // starts webServer BEFORE globalSetup, and with no dist yet the
-    // preview exits. `base` is passed through an environment variable
-    // rather than the CLI (scripts/build.mjs), so the build and the
-    // preview use the same value.
-    command: `node scripts/build.mjs ${BASE} && npx vite preview --port ${PORT} --strictPort`,
-    env: { PEERPAGES_BASE: BASE },
-    url: `${ORIGIN}${BASE}`,
-    reuseExistingServer: !process.env.CI,
-    timeout: 60_000,
-    stdout: "ignore",
-    stderr: "pipe",
-  },
+  webServer: [appShell(PORT, BASE, "dist"), appShell(ROOT_PORT, "/", "dist-root")],
 });

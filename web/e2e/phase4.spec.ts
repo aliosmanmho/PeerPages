@@ -16,7 +16,7 @@ import { type FakeRelay, type NostrAgent, startFakeRelay, startNostrAgent } from
  */
 
 const BASE = "/PeerPages/";
-const CONNECT = `${BASE}connect/`;
+const CONNECT = `${BASE}_peerpages/connect/`;
 const APP_URL = "http://localhost:4173/PeerPages/";
 
 let site: TestSite;

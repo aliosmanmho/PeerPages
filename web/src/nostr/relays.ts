@@ -4,7 +4,7 @@
  * BRIEF section 4: "Default relay list (at least 3, **user
  * overridable**)". This file implements the override:
  *
- *     .../connect/?relay=wss://nos.lol&relay=wss://nostr.mom#npub1...
+ *     .../_peerpages/connect/?relay=wss://nos.lol&relay=wss://nostr.mom#npub1...
  *
  * It is also how the Nostr e2e test reaches a local fake relay, so there is
  * no separate back door for tests.

@@ -21,7 +21,7 @@ export default defineConfig({
   base: process.env.PEERPAGES_BASE ?? "/",
   build: {
     target: "esnext",
-    outDir: "dist",
+    outDir: process.env.PEERPAGES_OUT_DIR ?? "dist",
     emptyOutDir: false,
     sourcemap: true,
     lib: {

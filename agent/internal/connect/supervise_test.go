@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"net/http"
 	"sync"
 	"testing"
 	"time"
@@ -107,7 +108,7 @@ func superviseAcceptor(t *testing.T, pool *scriptedPool) *Acceptor {
 	a, err := New(Config{
 		Identity:      id,
 		Pool:          pool,
-		NewProxy:      func(string) (tunnel.Proxy, error) { return nil, nil },
+		NewProxy:      func(string, http.CookieJar) (tunnel.Proxy, error) { return nil, nil },
 		Targets:       []string{"default"},
 		MaxSessions:   1,
 		MaxConcurrent: 1,

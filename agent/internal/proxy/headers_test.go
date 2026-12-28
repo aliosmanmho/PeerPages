@@ -117,14 +117,22 @@ func TestSanitizeResponseHeaders(t *testing.T) {
 	}
 }
 
-func TestSanitizeResponseHeadersSetCookie(t *testing.T) {
-	// set-cookie cannot be joined with commas: the first value is
-	// taken.
+// Cookies live in the agent's jar: the browser would ignore set-cookie, and
+// the session should not leave the owner's machine.
+func TestSanitizeResponseHeadersDropsSetCookie(t *testing.T) {
 	got := SanitizeResponseHeaders(http.Header{
 		"Set-Cookie": []string{"a=1; Path=/", "b=2; Path=/"},
 	})
-	if got["set-cookie"] != "a=1; Path=/" {
-		t.Errorf("set-cookie: %q", got["set-cookie"])
+	if v, ok := got["set-cookie"]; ok {
+		t.Errorf("set-cookie reached the visitor: %q", v)
+	}
+}
+
+// The jar is the only source of cookies: a visitor must not add their own.
+func TestSanitizeRequestHeadersDropsCookie(t *testing.T) {
+	got := SanitizeRequestHeaders(map[string]string{"cookie": "session=stolen"})
+	if v := got.Get("Cookie"); v != "" {
+		t.Errorf("the visitor's cookie header reached the target: %q", v)
 	}
 }
 

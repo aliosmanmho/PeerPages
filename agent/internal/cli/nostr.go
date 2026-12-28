@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"strings"
 	"time"
 
@@ -93,7 +94,7 @@ func runNostr(ctx context.Context, cfg *ServeConfig, stdout io.Writer) error {
 	// The target is per session now: the visitor states it in the URL and
 	// it arrives in the offer. It is validated in the connect layer; only
 	// valid names reach here.
-	newProxy := func(targetName string) (tunnel.Proxy, error) {
+	newProxy := func(targetName string, jar http.CookieJar) (tunnel.Proxy, error) {
 		return proxy.New(proxy.Config{
 			Targets:      cfg.Targets,
 			TargetName:   targetName,
@@ -102,6 +103,8 @@ func runNostr(ctx context.Context, cfg *ServeConfig, stdout io.Writer) error {
 			Logger:       log,
 			Verbose:      cfg.Verbose,
 			InjectWSShim: cfg.InjectWSShim,
+			AppOrigin:    appOrigin(cfg.AppURL),
+			Jar:          jar,
 		})
 	}
 

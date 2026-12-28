@@ -17,12 +17,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"sync"
 	"time"
 
 	gonostr "github.com/nbd-wtf/go-nostr"
 	"github.com/pion/webrtc/v4"
 
+	"github.com/aliosmanmho/PeerPages/agent/internal/cookies"
 	"github.com/aliosmanmho/PeerPages/agent/internal/identity"
 	"github.com/aliosmanmho/PeerPages/agent/internal/nostr"
 	"github.com/aliosmanmho/PeerPages/agent/internal/protocol"
@@ -78,14 +80,16 @@ const (
 // (`#npub1.../admin`) and it rides in the offer
 // (protocol/signaling.md). targetName is always one of the names in
 // Config.Targets — the validation happens on the caller's side.
-type ProxyFactory func(targetName string) (tunnel.Proxy, error)
+//
+// jar holds the visitor's cookies for that target.
+type ProxyFactory func(targetName string, jar http.CookieJar) (tunnel.Proxy, error)
 
 // WSDialerFactory builds the WebSocket bridge for the given target.
 //
 // Same pattern and same reasoning as ProxyFactory: the target varies per
 // session. When nil the bridge is off and ws-open requests are refused
 // (phase 6).
-type WSDialerFactory func(targetName string) (tunnel.WSDialer, error)
+type WSDialerFactory func(targetName string, jar http.CookieJar) (tunnel.WSDialer, error)
 
 // ICEFactory returns the ICE server list valid at the time a session is
 // built.
@@ -108,6 +112,9 @@ type Config struct {
 	// NewWSDialer builds the WebSocket bridge for each session; nil means
 	// the bridge is off (phase 6, the default).
 	NewWSDialer WSDialerFactory
+	// Cookies keeps the visitors' cookies between sessions; nil means a
+	// store with the default limits.
+	Cookies *cookies.Store
 	// Targets are the names of the published targets: they are announced
 	// in the hello message and the target name in an offer is validated
 	// against them.
@@ -214,6 +221,11 @@ type visitorSession struct {
 	sess    *tunnel.Session
 	cancel  context.CancelFunc
 	created time.Time
+	// jar holds the visitor's cookies; releaseJar gives it back to the
+	// store. Both are set before the session becomes visible in the map, so
+	// whoever removes it can always release.
+	jar        http.CookieJar
+	releaseJar func()
 }
 
 // New builds the accept flow.
@@ -224,6 +236,10 @@ func New(cfg Config) (*Acceptor, error) {
 	now := cfg.now
 	if now == nil {
 		now = time.Now
+	}
+
+	if cfg.Cookies == nil {
+		cfg.Cookies = cookies.New(cookies.Config{Now: cfg.now})
 	}
 
 	return &Acceptor{
@@ -552,7 +568,11 @@ func (a *Acceptor) onOffer(ctx context.Context, peerPub string, msg signaling.Ms
 	}
 	// Reserve the slot: we put the record in before releasing the lock, so
 	// a second offer arriving at the same moment cannot pass the limit.
-	placeholder := &visitorSession{sid: msg.SID, peerPub: peerPub, created: a.now()}
+	jar, releaseJar := a.cfg.Cookies.Acquire(msg.VisitorID, targetName)
+	placeholder := &visitorSession{
+		sid: msg.SID, peerPub: peerPub, created: a.now(),
+		jar: jar, releaseJar: releaseJar,
+	}
 	a.sessions[msg.SID] = placeholder
 	a.mu.Unlock()
 
@@ -597,7 +617,7 @@ func (a *Acceptor) startSession(
 	ctx context.Context, peerPub string, offerMsg signaling.Msg,
 	targetName string, slot *visitorSession,
 ) error {
-	px, err := a.cfg.NewProxy(targetName)
+	px, err := a.cfg.NewProxy(targetName, slot.jar)
 	if err != nil {
 		return fmt.Errorf("the proxy could not be built: %w", err)
 	}
@@ -606,7 +626,7 @@ func (a *Acceptor) startSession(
 	// refused.
 	var wsDialer tunnel.WSDialer
 	if a.cfg.NewWSDialer != nil {
-		wsDialer, err = a.cfg.NewWSDialer(targetName)
+		wsDialer, err = a.cfg.NewWSDialer(targetName, slot.jar)
 		if err != nil {
 			return fmt.Errorf("the ws bridge could not be built: %w", err)
 		}
@@ -791,6 +811,7 @@ func (a *Acceptor) dropSession(sid string) {
 	a.mu.Lock()
 	vs, ok := a.sessions[sid]
 	if ok {
+		vs.releaseJar()
 		delete(a.sessions, sid)
 	}
 	a.mu.Unlock()
@@ -810,6 +831,7 @@ func (a *Acceptor) closeAll() {
 	a.mu.Lock()
 	all := make([]*visitorSession, 0, len(a.sessions))
 	for _, vs := range a.sessions {
+		vs.releaseJar()
 		all = append(all, vs)
 	}
 	a.sessions = map[string]*visitorSession{}

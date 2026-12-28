@@ -74,6 +74,7 @@ and refuses it.
 ```jsonc
 { "v": 1, "t": "offer",     "sid": "0123456789abcdef", "sdp": "v=0\r\n…" }
 { "v": 1, "t": "offer",     "sid": "0123456789abcdef", "sdp": "v=0\r\n…", "target": "admin" }
+{ "v": 1, "t": "offer",     "sid": "0123456789abcdef", "sdp": "v=0\r\n…", "vid": "0123456789abcdef0123456789abcdef" }
 { "v": 1, "t": "answer",    "sid": "0123456789abcdef", "sdp": "v=0\r\n…" }
 { "v": 1, "t": "candidate", "sid": "0123456789abcdef", "cand": "candidate:…", "mid": "0" }
 { "v": 1, "t": "bye",       "sid": "0123456789abcdef", "reason": "visitor-left" }
@@ -88,6 +89,7 @@ and refuses it.
 | `sid` | string | **exactly 16 lowercase hex** characters (64 bits) |
 | `sdp` | string | must not be empty, at most 65536 bytes |
 | `target` | string | **on `offer` only, and optional**; `^[a-zA-Z0-9][a-zA-Z0-9_-]{0,31}$` (1–32 characters) |
+| `vid` | string | **on `offer` only, and optional**; **exactly 32 lowercase hex** characters (128 bits) |
 | `cand` | string | must not be empty, at most 1024 bytes |
 | `mid` | string | must not be empty, at most 32 bytes (`sdpMid`) |
 | `reason` | string | must not be empty, at most 64 bytes |
@@ -114,6 +116,20 @@ The list of target names is also announced after the tunnel opens, in the
 
 `target` is **meaningless** on the other message types and is not read
 (the parser ignores fields it does not recognise in general).
+
+### Recognising a returning visitor (`vid`)
+
+Every connection has a new keypair and a new `sid`, so nothing in them says
+that a visitor has been here before. `vid` does: the visitor page generates it
+once per tab, agent and target, and sends it with every `offer`. The agent
+keeps one set of the local site's cookies per `vid` and target, which is what
+keeps a visitor signed in after the tunnel drops.
+
+- **It is a credential.** Whoever holds it holds the visitor's session. It
+  travels only inside the encrypted payload; it is never logged and never put
+  in a URL. An error about it must not contain its value.
+- Without a `vid` the cookies last for that one connection.
+- An agent that does not know the field ignores it.
 
 Why `sid` exists: several visitors can reach one agent at the same time,
 and which session a `candidate` message belongs to has to be known. The
@@ -149,15 +165,15 @@ So the vectors can be verified **byte for byte** in both languages:
 
    | Type | Order |
    |---|---|
-   | `offer` | `v, t, sid, sdp` plus `, target` when there is one |
+   | `offer` | `v, t, sid, sdp` plus `, target` and then `, vid`, each when there is one |
    | `answer` | `v, t, sid, sdp` |
    | `candidate` | `v, t, sid, cand, mid` |
    | `bye` | `v, t, sid, reason` |
 
 3. An absent optional field is **not written at all** — not as an empty
-   string and not as `null`. Today that holds for `offer.target` only; the
-   canonical form of a target-less `offer` is **exactly** what it was
-   before this field existed, so the old vectors stay valid as they are.
+   string and not as `null`. Today that holds for `offer.target` and
+   `offer.vid`; the canonical form of an `offer` with neither is **exactly** what it was
+   before these fields existed, so the old vectors stay valid as they are.
 4. No HTML escaping, and non-ASCII characters are not escaped with `\u`.
    Control characters are escaped the same way `JSON.stringify` does
    (`\n`, `\r`, `\t`, `\b`, `\f`, everything else `\u00xx`). Because an

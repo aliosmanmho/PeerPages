@@ -8,7 +8,7 @@ There are two paths:
   Nostr does not work, or when you want to isolate the chain. In the
   "Manual signaling" section.
 
-The automated counterpart: `cd web && npx playwright test` (39 tests
+The automated counterpart: `cd web && npx playwright test` (53 tests
 across the manual path, the Nostr path and the phases that followed). With
 real relays:
 
@@ -169,7 +169,7 @@ If you want to try your own relay list (BRIEF section 4: the user can
 change the list):
 
 ```
-http://localhost:4173/PeerPages/connect/?relay=wss://nos.lol&relay=wss://nostr.mom#npub1…
+http://localhost:4173/PeerPages/_peerpages/connect/?relay=wss://nos.lol&relay=wss://nostr.mom#npub1…
 ```
 
 ## 6. Browse the site — a checklist
@@ -198,11 +198,11 @@ scroll in the agent's terminal (the paths are masked: `/*3/*5`; use
 
 ## 7. What happens when the tunnel closes
 
-1. **Close** the tunnel-owner tab (`/connect/`).
+1. **Close** the tunnel-owner tab (`/_peerpages/connect/`).
 2. **Refresh** the site tab.
 
 Expected: it falls back to the connect screen
-(`/PeerPages/connect/`). With no tunnel to find, the Service Worker
+(`/PeerPages/_peerpages/connect/`). With no tunnel to find, the Service Worker
 redirects the navigation there; subresource requests answer `503`.
 
 On the Nostr path the agent **keeps running**: when a new visitor opens
@@ -242,7 +242,7 @@ The agent is now waiting for an offer from you. Leave the terminal open.
 In the browser:
 
 ```
-http://localhost:4173/PeerPages/connect/
+http://localhost:4173/PeerPages/_peerpages/connect/
 ```
 
 - The **Service Worker** step in the status line has to turn green
@@ -628,6 +628,39 @@ es.onmessage = (e) => console.log(new Date().toISOString(), e.data);
 - [ ] When you close the tab the stream closes in the agent's log (no
       resource leak).
 
+## Trying an app that needs a sign-in (phase 9)
+
+The automated counterpart: `cd web && npx playwright test signed-in root`.
+
+Such an app usually has root-absolute links, so serve the app shell at the root:
+
+```bash
+cd web && node scripts/build.mjs / && npx vite preview --port 4174
+cd agent && go run . serve --target http://localhost:3000 --inject-ws-shim --app-url http://localhost:4174/
+```
+
+1. Open the URL the agent prints and follow the link to the site.
+2. Sign in. You have to land where the app sends a signed-in user.
+3. Use something live (a chat, a counter): it has to work.
+4. Turn the network off and on again, or refresh the connect tab. After the
+   reconnect you have to be signed in still.
+5. Open the same URL in a private window: that visitor must **not** be signed in.
+6. Restart the agent: you are signed out, and signing in again works.
+
+**Tried on 2026-12-25** with a private Blazor Server app (Blazor Server on .NET 10: a
+sign-in with an antiforgery token, `<base href="/">`, a strict CSP, a SignalR
+circuit), in headless Chromium with everything on one machine and a local relay:
+
+| Step | Result |
+|---|---|
+| Sign in with a local test account | worked |
+| Open a character, start a chat, send a message | an answer arrived |
+| Open sockets after four pages | 1 (3 before the fix in the shim) |
+| Drop the peer connection | reconnected within a second or two, still signed in, a button on the open page worked without a reload |
+| A second visitor | lands on the sign-in page |
+
+Not tried: two devices, a real relay, a voice call (the microphone).
+
 ## The language of the page (phase 8)
 
 The connect screen is English by default and Turkish can be chosen.
@@ -664,7 +697,7 @@ The automated counterpart: `cd web && npx playwright test i18n`.
 | The connection path says "through TURN" | The expected behaviour: no direct path could be built and the traffic goes over the relay. The encryption continues (DTLS), but the quota is being spent. |
 | "the relays could not be reached" | The network may be blocking WebSocket. Pass your own relay with `--relay`. |
 | A peer-id error | You did not copy everything after the `#` in the URL. An npub is 63 characters. |
-| The site tab falls back to the connect screen | The tunnel-owner tab is closed. Make sure the `/connect/` tab is open. |
+| The site tab falls back to the connect screen | The tunnel-owner tab is closed. Make sure the `/_peerpages/connect/` tab is open. |
 | Subresources answer 503 | The same cause: there is no tunnel. If the connect screen says "reconnecting", wait a few seconds: during a drop the SW holds a request for a while (10 s for a subresource, 3 s for a navigation) before falling back to 503. |
 | "reconnecting" never ends | The agent really is down, or the relays cannot be reached. Look at the agent's terminal: does it say `relays 0/N`? |
 | The tunnel does not come back after a wake | While the tab is in the background the backoff slows down; switch to the tab (focus resets the backoff) or press "Try now". |

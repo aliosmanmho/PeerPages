@@ -20,6 +20,7 @@ import {
   SIGNALING_VERSION,
   type SignalingError,
   type SignalingMsg,
+  VISITOR_ID_LENGTH,
   validateSignaling,
   validSID,
   validTargetName,
@@ -40,6 +41,7 @@ interface Vectors {
     maxMid: number;
     maxReason: number;
     maxTargetName: number;
+    visitorIDLength: number;
   };
   targetNamePattern: string;
   secret: {
@@ -97,6 +99,7 @@ describe("signaling-testvectors.json", () => {
     expect(V.limits.maxMid).toBe(MAX_MID);
     expect(V.limits.maxReason).toBe(MAX_REASON);
     expect(V.limits.maxTargetName).toBe(MAX_TARGET_NAME);
+    expect(V.limits.visitorIDLength).toBe(VISITOR_ID_LENGTH);
     expect(V.secret.prefix).toBe(SECRET_PREFIX);
     expect(V.secret.nonceBytes).toBe(12);
   });

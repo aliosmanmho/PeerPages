@@ -3,6 +3,7 @@ package connect_test
 import (
 	"context"
 	"io"
+	"net/http"
 	"testing"
 	"time"
 
@@ -61,7 +62,7 @@ func startAgentWithTargets(t *testing.T, relayURL string, names []string) *agent
 	acceptor, err := connect.New(connect.Config{
 		Identity:      id,
 		Pool:          pool,
-		NewProxy:      func(name string) (tunnel.Proxy, error) { return targetEchoProxy{name: name}, nil },
+		NewProxy:      func(name string, _ http.CookieJar) (tunnel.Proxy, error) { return targetEchoProxy{name: name}, nil },
 		Targets:       names,
 		MaxSessions:   2,
 		MaxConcurrent: 8,

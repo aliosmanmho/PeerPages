@@ -6,6 +6,30 @@ entries are kept per phase, which is how the project was built.
 
 ## [Unreleased]
 
+### Apps that need a sign-in
+
+- An `offer` can carry a visitor id (`vid`), so the agent recognises a visitor
+  whose tunnel dropped. Older agents and pages ignore it.
+- The agent keeps the local site's cookies, one jar per visitor and target, and
+  sends them with HTTP requests and WebSocket handshakes. Until now a cookie
+  never came back, so no sign-in worked. Cookies no longer reach the browser.
+- The connect tab remembers who the visitor is, so a dropped tunnel or a refresh
+  of that tab does not sign them out. Closing the tab does.
+- PeerPages keeps its own files under `_peerpages/`, so a site with its own
+  `/connect/`, `/assets/` or `/favicon.ico` is no longer answered with ours. The
+  connect screen moved to `_peerpages/connect/`; old links are forwarded, and a
+  Service Worker from before the move is replaced on the way.
+- Apps that compare a form's `Origin` with their own host accept forms sent
+  through the tunnel. Pass the address visitors use as `--app-url`.
+- A form that another website sends to the shared site is refused with a 403. The
+  agent adds the visitor's cookies itself, so the browser's `SameSite` rule no
+  longer covers it.
+- A page that is closed or left closes its WebSockets. Each one used to keep its
+  place in `--max-streams`, so after eight page loads an app that opens a socket
+  on every page lost its live connection.
+- `docs/DEV.md` describes a root site without a domain, with a workflow for it in
+  `docs/root-deploy/`. Apps with root-absolute links need one.
+
 ### Link preview
 
 A shared PeerPages link now shows a title, a description and an image

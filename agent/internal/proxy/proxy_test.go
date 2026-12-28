@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/aliosmanmho/PeerPages/agent/internal/cookies"
 	"github.com/aliosmanmho/PeerPages/agent/internal/protocol"
 	"github.com/aliosmanmho/PeerPages/agent/internal/target"
 	"github.com/aliosmanmho/PeerPages/agent/internal/tunnel"
@@ -440,3 +441,103 @@ func TestServeContextCancel(t *testing.T) {
 
 // A compile-time check: Proxy really does implement tunnel.Proxy.
 var _ tunnel.Proxy = (*Proxy)(nil)
+
+// A sign-in typically answers with a redirect AND several cookies.
+func TestCookiesRoundTrip(t *testing.T) {
+	var mu sync.Mutex
+	var second string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/login" {
+			http.SetCookie(w, &http.Cookie{Name: "session", Value: "1", Path: "/", HttpOnly: true, Secure: true})
+			http.SetCookie(w, &http.Cookie{Name: "theme", Value: "dark", Path: "/"})
+			http.Redirect(w, r, "/me", http.StatusFound)
+			return
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		second = r.Header.Get("Cookie")
+	}))
+	defer srv.Close()
+
+	targets, err := target.Parse([]string{srv.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	jar, release := cookies.New(cookies.Config{}).Acquire("", target.DefaultName)
+	defer release()
+	p, err := New(Config{
+		Targets: targets, TargetName: target.DefaultName,
+		MaxBody: 1 << 20, Logger: quietLogger(), Jar: jar,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	sink := &fakeSink{}
+	p.Serve(context.Background(), protocol.Req{ID: 1, Method: "POST", Path: "/login"}, nil, sink)
+	status, headers, _, _, _ := sink.snapshot()
+	if status != http.StatusFound || headers["location"] != "/me" {
+		t.Fatalf("the redirect was lost: %d %q", status, headers["location"])
+	}
+	if v, ok := headers["set-cookie"]; ok {
+		t.Errorf("set-cookie reached the visitor: %q", v)
+	}
+
+	p.Serve(context.Background(), protocol.Req{ID: 2, Method: "GET", Path: "/me"}, nil, &fakeSink{})
+	mu.Lock()
+	defer mu.Unlock()
+	if !strings.Contains(second, "session=1") || !strings.Contains(second, "theme=dark") {
+		t.Errorf("the next request carried %q, both cookies were expected", second)
+	}
+}
+
+// Frameworks refuse a form whose Origin is not their own host
+// (Django, Rails, SvelteKit, Go's CrossOriginProtection). Seen from the
+// site, our page is the site; any other page is not.
+func TestServeOrigin(t *testing.T) {
+	var mu sync.Mutex
+	var got []string
+	srv := httptest.NewServer(http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		got = r.Header.Values("Origin")
+	}))
+	defer srv.Close()
+	targets, err := target.Parse([]string{srv.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	const app = "https://x.github.io"
+	for _, tc := range []struct{ name, method, app, sent, want string }{
+		{"our own page", "POST", app, app, srv.URL},
+		{"another site", "POST", app, "https://evil.example", "https://evil.example"},
+		{"a look-alike", "POST", app, app + ".evil.example", app + ".evil.example"},
+		{"a hidden origin", "POST", app, "null", "null"},
+		// A worker does not see the Origin of its own pages' fetches.
+		{"a fetch from our own page", "POST", app, "", srv.URL},
+		{"a plain read", "GET", app, "", ""},
+		{"an unknown app address", "POST", "", app, app},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			p, err := New(Config{
+				Targets: targets, TargetName: target.DefaultName,
+				MaxBody: 1 << 20, Logger: quietLogger(), AppOrigin: tc.app,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			headers := map[string]string{}
+			if tc.sent != "" {
+				headers["origin"] = tc.sent
+			}
+			p.Serve(context.Background(),
+				protocol.Req{ID: 1, Method: tc.method, Path: "/", Headers: headers}, nil, &fakeSink{})
+			mu.Lock()
+			defer mu.Unlock()
+			if joined := strings.Join(got, ","); joined != tc.want {
+				t.Errorf("the site got Origin %q, expected %q", joined, tc.want)
+			}
+		})
+	}
+}

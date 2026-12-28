@@ -5,7 +5,7 @@ import { defineConfig } from "vite";
  * (phase 6).
  *
  * Why separate:
- *  - the file name has to be fixed and unhashed (`dist/ws-shim.js`): the
+ *  - the file name has to be fixed and unhashed (`dist/_peerpages/ws-shim.js`): the
  *    Service Worker injects that name as `<script src="...">` and
  *    `isAppShellPath` recognises it.
  *  - it has to be a CLASSIC script (not a module): it is injected into the
@@ -20,7 +20,7 @@ export default defineConfig({
   base: process.env.PEERPAGES_BASE ?? "/",
   build: {
     target: "es2020",
-    outDir: "dist",
+    outDir: process.env.PEERPAGES_OUT_DIR ?? "dist",
     emptyOutDir: false,
     sourcemap: true,
     lib: {
@@ -28,11 +28,11 @@ export default defineConfig({
       // IIFE = a classic script.
       formats: ["iife"],
       name: "PeerPagesWsShim",
-      fileName: () => "ws-shim.js",
+      fileName: () => "_peerpages/ws-shim.js",
     },
     rollupOptions: {
       output: {
-        entryFileNames: "ws-shim.js",
+        entryFileNames: "_peerpages/ws-shim.js",
       },
     },
   },

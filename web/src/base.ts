@@ -1,5 +1,3 @@
-import { WS_SHIM_FILE } from "./bridge";
-
 /**
  * Base path the app shell is published under (may be a GitHub Pages
  * subpath).
@@ -25,6 +23,15 @@ export function inBase(path: string): string {
 }
 
 /**
+ * The directory every app shell file lives in, except `sw.js` (its location
+ * sets its scope) and the bootloader.
+ *
+ * Under one reserved name, so the shared site keeps `/connect/`, `/assets/`
+ * and `/favicon.ico` for itself.
+ */
+export const SHELL_DIR = "_peerpages/";
+
+/**
  * Path of the connect screen, i.e. the tunnel-owner page.
  *
  * NOT at the scope root: that root belongs to the local site. This way
@@ -33,7 +40,7 @@ export function inBase(path: string): string {
  *    that tab does not close the tunnel.
  * Decision and reasoning: BRIEF section 8.
  */
-export const CONNECT_PATH: string = `${BASE_PATH}connect/`;
+export const CONNECT_PATH: string = `${BASE_PATH}${SHELL_DIR}connect/`;
 
 /**
  * Is this URL one of the app shell's own files?
@@ -48,16 +55,5 @@ export const CONNECT_PATH: string = `${BASE_PATH}connect/`;
 export function isAppShellPath(pathname: string, base: string = BASE_PATH): boolean {
   if (!pathname.startsWith(base)) return false;
   const rest = pathname.slice(base.length);
-  return (
-    rest === "connect" ||
-    rest === "connect/" ||
-    rest === "connect/index.html" ||
-    rest === "sw.js" ||
-    rest === "favicon.ico" ||
-    // WebSocket shim (phase 6): an app shell file. It must NOT go through
-    // the tunnel, or the visitor's site gets asked for a file it does not
-    // have and answers 404.
-    rest === WS_SHIM_FILE ||
-    rest.startsWith("assets/")
-  );
+  return rest === "sw.js" || `${rest}/` === SHELL_DIR || rest.startsWith(SHELL_DIR);
 }

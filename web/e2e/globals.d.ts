@@ -29,6 +29,8 @@ declare global {
       iceRoute: () => string;
       /** The number of open WebSocket sessions (phase 6). */
       wsSessions: () => number;
+      /** Closes the peer connection, as a lost network would. */
+      dropPeer: () => void;
     };
   }
 }

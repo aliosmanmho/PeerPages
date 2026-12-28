@@ -58,6 +58,7 @@ type testVectors struct {
 		MaxMid       int `json:"maxMid"`
 		MaxReason    int `json:"maxReason"`
 		MaxTarget    int `json:"maxTargetName"`
+		VisitorID    int `json:"visitorIDLength"`
 	} `json:"limits"`
 	TargetNamePattern string   `json:"targetNamePattern"`
 	Errors            []string `json:"errors"`
@@ -141,6 +142,9 @@ func TestVectorsMatchConstants(t *testing.T) {
 	}
 	if v.Limits.MaxTarget != MaxTargetName {
 		t.Errorf("maxTargetName: vector %d, Go %d", v.Limits.MaxTarget, MaxTargetName)
+	}
+	if v.Limits.VisitorID != VisitorIDLength {
+		t.Errorf("visitorIDLength: vector %d, Go %d", v.Limits.VisitorID, VisitorIDLength)
 	}
 	if v.TargetNamePattern != targetNameRe.String() {
 		t.Errorf("targetNamePattern: vector %q, Go %q", v.TargetNamePattern, targetNameRe.String())

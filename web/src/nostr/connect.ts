@@ -66,6 +66,11 @@ export class ConnectError extends Error {
 export interface ConnectOptions {
   readonly target: PeerTarget;
   readonly relays?: readonly string[];
+  /**
+   * Who the visitor is (src/visitor-id.ts); it travels in the offer. Without
+   * it the agent keeps this visitor's cookies for one connection only.
+   */
+  readonly visitorId?: string;
   readonly hooks?: ConnectHooks;
   /** Pool that can be injected for tests. */
   readonly pool?: SignalingPool;
@@ -199,8 +204,13 @@ export async function connectToAgent(opts: ConnectOptions): Promise<ConnectResul
     // A target name, if there is one, rides in the offer; otherwise the
     // field is not sent at all and the agent falls back to its default
     // (protocol/signaling.md).
-    const offerMsg = (sdp: string): SignalingMsg =>
-      target.target ? { t: "offer", sid, sdp, target: target.target } : { t: "offer", sid, sdp };
+    const offerMsg = (sdp: string): SignalingMsg => ({
+      t: "offer",
+      sid,
+      sdp,
+      ...(target.target ? { target: target.target } : {}),
+      ...(opts.visitorId ? { vid: opts.visitorId } : {}),
+    });
     await send(offerMsg(localSDP));
 
     stage("answer");

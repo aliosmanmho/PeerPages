@@ -203,7 +203,7 @@ func TestServeFlagsValidation(t *testing.T) {
 		if factory == nil {
 			t.Fatal("the dialer factory is nil")
 		}
-		if _, err := factory(cfg.ManualTarget); err != nil {
+		if _, err := factory(cfg.ManualTarget, nil); err != nil {
 			t.Errorf("the dialer could not be built: %v", err)
 		}
 		if !strings.Contains(cfg.wsNote(), "on,") {
@@ -264,5 +264,19 @@ func TestServeRequiresTarget(t *testing.T) {
 	root.SetArgs([]string{"serve"})
 	if err := root.Execute(); err == nil {
 		t.Error("serve should have errored without --target")
+	}
+}
+
+func TestAppOrigin(t *testing.T) {
+	for in, want := range map[string]string{
+		DefaultAppURL:                   "https://aliosmanmho.github.io",
+		"http://localhost:4174/":        "http://localhost:4174",
+		"https://Demo.Example.com:443/": "https://demo.example.com",
+		"not an address":                "",
+		"":                              "",
+	} {
+		if got := appOrigin(in); got != want {
+			t.Errorf("appOrigin(%q) = %q, expected %q", in, got, want)
+		}
 	}
 }

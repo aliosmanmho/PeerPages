@@ -31,10 +31,12 @@ var hopByHopHeaders = map[string]bool{
 //   - accept-encoding: the agent does not decompress, so we ask for
 //     identity; otherwise we could forward a gzip body to the browser
 //     broken.
+//   - cookie: the jar (proxy.Config.Jar) is the only source of cookies.
 var dropFromRequest = map[string]bool{
 	"host":                      true,
 	"content-length":            true,
 	"accept-encoding":           true,
+	"cookie":                    true,
 	"expect":                    true,
 	"upgrade-insecure-requests": true,
 }
@@ -46,10 +48,15 @@ var dropFromRequest = map[string]bool{
 // and the Service Worker streams the response as a ReadableStream; a
 // wrong length breaks the response in the browser. The real length rides
 // in the `len` field of the ctrl `end` message.
+//
+// set-cookie is dropped because the cookies live in the agent's jar: a
+// browser ignores the header on a response the Service Worker made, and the
+// visitor's session should not leave this machine.
 var dropFromResponse = map[string]bool{
 	"content-length":    true,
 	"content-encoding":  true,
 	"transfer-encoding": true,
+	"set-cookie":        true,
 }
 
 // SanitizeRequestHeaders turns the headers from the visitor into what
@@ -76,17 +83,12 @@ func SanitizeRequestHeaders(in map[string]string) http.Header {
 
 // SanitizeResponseHeaders turns the headers from the target into what
 // will be sent to the visitor. Multi-value headers are joined with
-// commas; because set-cookie cannot be joined per the RFC, the first
-// value is taken and the rest dropped.
+// commas.
 func SanitizeResponseHeaders(in http.Header) map[string]string {
 	out := make(map[string]string, len(in))
 	for name, values := range in {
 		lower := strings.ToLower(name)
 		if hopByHopHeaders[lower] || dropFromResponse[lower] || len(values) == 0 {
-			continue
-		}
-		if lower == "set-cookie" {
-			out[lower] = values[0]
 			continue
 		}
 		out[lower] = strings.Join(values, ", ")
@@ -183,4 +185,19 @@ func isTokenByte(c byte) bool {
 // injection).
 func validHeaderValue(s string) bool {
 	return !strings.ContainsAny(s, "\r\n\x00")
+}
+
+// rewriteOrigin makes our own page look like the site's own page.
+//
+// Frameworks refuse a form whose Origin is not their own host, and the
+// visitor's page is on the app shell's origin. A write without an Origin is
+// a fetch from such a page: the Service Worker is not shown that header,
+// while a form sent by another site always carries one. Any other value is
+// left alone, so the site's own check still sees a foreign page.
+func rewriteOrigin(req *http.Request, appOrigin string) {
+	origin := req.Header.Get("Origin")
+	isWrite := req.Method != http.MethodGet && req.Method != http.MethodHead
+	if (origin == "" && isWrite) || (origin != "" && origin == appOrigin) {
+		req.Header.Set("Origin", req.URL.Scheme+"://"+req.URL.Host)
+	}
 }

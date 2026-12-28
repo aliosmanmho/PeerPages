@@ -95,6 +95,13 @@ A throwaway test, before the real work, in Chromium:
 
 If one fails, this design comes back for a decision.
 
+Checked on 2026-12-28 in Chromium 156: all three hold. Two notes. After
+`pushState` the referrer does follow the new address, so a router that leaves
+the prefix also loses its navigations, which is the first limit above. And an
+early version of the Blazor check stuck on its first link click in three runs;
+the cause was not found, but 84 later loads, half with the prefix and half
+without, did not stick once.
+
 ## Done when
 
 - Unit tests cover the routing rules, root assignment and the three rewrites.

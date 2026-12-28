@@ -304,6 +304,13 @@ The checklist:
 
 - Open the two addresses **in two separate tabs**: each one has to show
   its own project. Each tab builds its own tunnel.
+- Follow "open through the tunnel" in both. The first project is at the
+  root, the second under `_peerpages/s/…`, and both keep working side by side:
+  links, forms, and a refresh of either tab.
+- Close the first connect tab. The second project keeps working, and the
+  first one's address goes back to the connect screen.
+- Open an app with client-side routing (a Blazor app with `<base href="/">`)
+  as the **second** site: its menu has to work under the longer address.
 - On the connect screen the active target appears next to the peer-id
   (`… / admin`), and in the measurements the "Targets" row lists both
   targets together (that list comes from the ctrl `hello` message).

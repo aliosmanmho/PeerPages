@@ -57,7 +57,13 @@ func (b *browser) cookieHeader() string {
 	return strings.Join(parts, "; ")
 }
 
-func (b *browser) do(method, path string, form url.Values) (*http.Response, string) {
+// answer is what the tests need of a response whose body has been read.
+type answer struct {
+	StatusCode int
+	Header     http.Header
+}
+
+func (b *browser) do(method, path string, form url.Values) (answer, string) {
 	b.t.Helper()
 	req, err := http.NewRequestWithContext(b.t.Context(), method, b.base+path, strings.NewReader(form.Encode()))
 	if err != nil {
@@ -78,12 +84,12 @@ func (b *browser) do(method, path string, form url.Values) (*http.Response, stri
 		b.t.Fatal(err)
 	}
 	b.jar.SetCookies(b.secureURL(), res.Cookies())
-	return res, string(body)
+	return answer{StatusCode: res.StatusCode, Header: res.Header}, string(body)
 }
 
 var tokenField = regexp.MustCompile(`name="token" value="([^"]+)"`)
 
-func (b *browser) signIn(name string) *http.Response {
+func (b *browser) signIn(name string) answer {
 	b.t.Helper()
 	_, page := b.do(http.MethodGet, "/account/login", nil)
 	m := tokenField.FindStringSubmatch(page)
@@ -94,7 +100,7 @@ func (b *browser) signIn(name string) *http.Response {
 	return res
 }
 
-func (b *browser) wantRedirect(res *http.Response, to string) {
+func (b *browser) wantRedirect(res answer, to string) {
 	b.t.Helper()
 	if res.StatusCode != http.StatusSeeOther || res.Header.Get("Location") != to {
 		b.t.Errorf("a redirect to %s was expected, got: %d %q", to, res.StatusCode, res.Header.Get("Location"))
@@ -180,13 +186,13 @@ func TestAccountSocket(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
 	defer cancel()
 
-	_, res, err := websocket.Dial(ctx, b.base+"/account/ws", nil)
+	_, res, err := websocket.Dial(ctx, b.base+"/account/ws", nil) //nolint:bodyclose // Dial closes it, or hands it to the connection
 	if err == nil || res == nil || res.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("401 expected without a session, got: %v %v", res, err)
 	}
 
 	b.signIn("ada")
-	conn, _, err := websocket.Dial(ctx, b.base+"/account/ws",
+	conn, _, err := websocket.Dial(ctx, b.base+"/account/ws", //nolint:bodyclose // Dial closes it, or hands it to the connection
 		&websocket.DialOptions{HTTPHeader: http.Header{"Cookie": {b.cookieHeader()}}})
 	if err != nil {
 		t.Fatal(err)

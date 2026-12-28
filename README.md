@@ -145,8 +145,19 @@ These are real and measured, not hypothetical:
   There is no supervisor that restarts it.
 - **The tunnel-owner tab must stay open.** WebRTC lives in the page, not in the
   Service Worker; if that tab closes, visitors get the connect screen back.
-- **One active tunnel per origin.** Multiple projects are selected with
-  `#peer-id/target`, but one browser origin serves one agent at a time.
+- **Sites open in one browser are not isolated.** Several can be open side by
+  side: the first is served at the root, each further one under
+  `_peerpages/s/<id>/`. They share an origin, so they share `localStorage` and
+  can read each other's pages. Each open site also takes one of the agent's
+  sessions (`--max-sessions`, 4 by default).
+- **Open a second link in a new tab.** Pasted into a tab that shows the site at
+  the root, it changes only the part after `#`, and the browser loads nothing.
+- **A site that is not opened first has a longer address.** An app whose
+  client-side router insists on `/` and ignores `<base>` shows its "not found"
+  page there; open that one first. A page that hides its referrer with a
+  `<meta>` tag or a link attribute sends its root-absolute links to the first
+  site, and a web worker loaded from a root-absolute address belongs to it. So
+  does a visitor who comes back from another website, such as a payment page.
 - **Root-absolute paths break on a project page.** On
   `user.github.io/PeerPages/`, a site asking for `/style.css` escapes the
   Service Worker's scope and 404s. A custom domain (or a user page at the

@@ -21,6 +21,12 @@ export interface BridgeRequest {
   readonly body: ArrayBuffer | null;
 }
 
+/**
+ * Where a site is served: at the scope root, or under its own prefix while
+ * another site holds the root (src/sites.ts).
+ */
+export type SiteClaim = "root" | "prefix";
+
 /** The page answering "do you have the tunnel". */
 export interface BridgeProbe {
   readonly type: "bridge-probe";
@@ -29,16 +35,31 @@ export interface BridgeProbe {
 export interface BridgeProbeReply {
   readonly type: "bridge-probe-reply";
   readonly hasTunnel: boolean;
+  /** Missing on a page from before sites had addresses. */
+  readonly siteId?: string;
+  readonly claim?: SiteClaim | null;
 }
 
 /** The page registering itself as the tunnel owner. */
 export interface BridgeTunnelReady {
   readonly type: "bridge-tunnel-ready";
+  /** Missing on a page from before sites had addresses. */
+  readonly siteId?: string;
+  /** What the page was given before, so a restarted worker can honour it. */
+  readonly claim?: SiteClaim | null;
+}
+
+/** The SW's answer to `ready`, on the port that came with it. */
+export interface BridgeSiteAssigned {
+  readonly type: "bridge-site-assigned";
+  readonly claim: SiteClaim;
 }
 
 /** The page reporting that the tunnel closed. */
 export interface BridgeTunnelGone {
   readonly type: "bridge-tunnel-gone";
+  /** Missing on a page from before sites had addresses. */
+  readonly siteId?: string;
 }
 
 /**
@@ -50,6 +71,9 @@ export interface BridgeTunnelGone {
  */
 export interface BridgeTunnelReconnecting {
   readonly type: "bridge-tunnel-reconnecting";
+  /** Missing on a page from before sites had addresses. */
+  readonly siteId?: string;
+  readonly claim?: SiteClaim | null;
 }
 
 /**

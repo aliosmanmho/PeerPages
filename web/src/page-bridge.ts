@@ -10,12 +10,15 @@
 import type {
   BridgeRequest,
   BridgeResponse,
+  BridgeSiteAssigned,
   BridgeToPage,
   BridgeToWorker,
   BridgeWsOpenForward,
+  SiteClaim,
   WsPortToPage,
   WsPortToShim,
 } from "./bridge";
+import { saveClaim, savedClaim, siteId } from "./site-id";
 import type { Tunnel, TunnelSocket } from "./tunnel";
 
 export interface BridgeHooks {
@@ -52,6 +55,8 @@ export function installBridge(getTunnel: () => Tunnel | null, hooks: BridgeHooks
         port?.postMessage({
           type: "bridge-probe-reply",
           hasTunnel: tunnel?.isOpen === true,
+          siteId: siteId(),
+          claim: savedClaim(),
         });
         port?.close();
         break;
@@ -82,19 +87,38 @@ let registration: ServiceWorkerRegistration | null = null;
  * uncontrolled. Going through `controller` alone dropped every message
  * silently, and held requests waited out their full time limit.
  */
-function announce(msg: BridgeToWorker): void {
+function announce(msg: BridgeToWorker, port?: MessagePort): void {
   const worker = navigator.serviceWorker?.controller ?? registration?.active;
-  worker?.postMessage(msg);
+  worker?.postMessage(msg, port ? [port] : []);
 }
 
-/** The page registering itself as the tunnel owner. */
-export function announceTunnelReady(): void {
-  announce({ type: "bridge-tunnel-ready" });
+/** How long to wait for a worker that may not know the question. */
+const ASSIGN_TIMEOUT_MS = 3000;
+
+/**
+ * The page registering itself as the tunnel owner.
+ *
+ * Resolves to where the site is served. A worker from before sites had
+ * addresses never answers, and serves the site at the root.
+ */
+export function announceTunnelReady(): Promise<SiteClaim> {
+  return new Promise<SiteClaim>((resolve) => {
+    const channel = new MessageChannel();
+    const settle = (claim: SiteClaim) => {
+      clearTimeout(timer);
+      channel.port1.close();
+      saveClaim(claim);
+      resolve(claim);
+    };
+    const timer = setTimeout(() => settle("root"), ASSIGN_TIMEOUT_MS);
+    channel.port1.onmessage = (ev: MessageEvent<BridgeSiteAssigned>) => settle(ev.data.claim);
+    announce({ type: "bridge-tunnel-ready", siteId: siteId(), claim: savedClaim() }, channel.port2);
+  });
 }
 
 /** Tells the SW the tunnel has closed. */
 export function announceTunnelGone(): void {
-  announce({ type: "bridge-tunnel-gone" });
+  announce({ type: "bridge-tunnel-gone", siteId: siteId() });
 }
 
 /**
@@ -105,7 +129,7 @@ export function announceTunnelGone(): void {
  * the moment the tunnel drops.
  */
 export function announceTunnelReconnecting(): void {
-  announce({ type: "bridge-tunnel-reconnecting" });
+  announce({ type: "bridge-tunnel-reconnecting", siteId: siteId(), claim: savedClaim() });
 }
 
 /**

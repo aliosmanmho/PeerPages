@@ -64,8 +64,8 @@ func (a *accounts) loginPage(w http.ResponseWriter, _ *http.Request) {
 	token := rand.Text()
 	// Two cookies in one response: joining them into one header would lose
 	// the second.
-	http.SetCookie(w, &http.Cookie{Name: csrfCookie, Value: token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
-	http.SetCookie(w, &http.Cookie{Name: "theme", Value: "dark", Path: "/"}) //nolint:gosec // a script may read it, on purpose
+	http.SetCookie(w, &http.Cookie{Name: csrfCookie, Value: token, Path: "/", HttpOnly: true, SameSite: http.SameSiteStrictMode}) //nolint:gosec // no Secure: the test site is plain http
+	http.SetCookie(w, &http.Cookie{Name: "theme", Value: "dark", Path: "/"})                                                      //nolint:gosec // a script may read it, on purpose
 	render(w, loginTemplate, token)
 }
 

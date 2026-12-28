@@ -60,6 +60,8 @@ export function route(req: RoutedRequest, scope: string): Route {
   // A link to a shared site is the scope root plus a fragment. While another
   // site holds the root, that site would answer it. The browser carries the
   // fragment over the redirect, so the secret in it stays out of `to`.
+  // In a tab already showing the root site this never runs: only the
+  // fragment changes there, and the browser sends no request.
   if (navigation && rest === "" && VISITOR_LINK.test(url.hash)) {
     return { kind: "redirect", to: connectPath(scope) + url.search };
   }

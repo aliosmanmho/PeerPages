@@ -150,6 +150,8 @@ These are real and measured, not hypothetical:
   `_peerpages/s/<id>/`. They share an origin, so they share `localStorage` and
   can read each other's pages. Each open site also takes one of the agent's
   sessions (`--max-sessions`, 4 by default).
+- **Open a second link in a new tab.** Pasted into a tab that shows the site at
+  the root, it changes only the part after `#`, and the browser loads nothing.
 - **A site that is not opened first has a longer address.** An app whose
   client-side router insists on `/` and ignores `<base>` shows its "not found"
   page there; open that one first. A page that hides its referrer with a

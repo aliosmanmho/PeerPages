@@ -92,7 +92,8 @@ test("a visitor signs in, and so does their WebSocket", async ({ context }) => {
   // reach.
   expect(await tab.evaluate(() => document.cookie)).toBe("");
   expect(await tab.evaluate(() => Object.keys(sessionStorage))).toEqual([]);
-  expect(await owner.evaluate(() => Object.keys(sessionStorage).length)).toBe(1);
+  // The visitor id, and the site's address with who holds it (site-id.ts).
+  expect(await owner.evaluate(() => Object.keys(sessionStorage).length)).toBe(3);
 });
 
 test("a dropped tunnel and a refreshed connect tab keep the sign-in", async ({ context }) => {

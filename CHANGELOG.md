@@ -30,6 +30,16 @@ entries are kept per phase, which is how the project was built.
 - `docs/DEV.md` describes a root site without a domain, with a workflow for it in
   `docs/root-deploy/`. Apps with root-absolute links need one.
 
+### Several sites in one browser
+
+- Sites opened in one browser work side by side. Until now the last one
+  connected took over the others' tabs. The first is served at the root as
+  before, each further one under `_peerpages/s/<id>/`; shared links do not
+  change.
+- For a site under such an address, root-absolute links, redirects and
+  `<base href="/">` are made to stay on that site.
+- The sites are not isolated from each other: see the limits in the README.
+
 ### Link preview
 
 A shared PeerPages link now shows a title, a description and an image

@@ -29,6 +29,8 @@ import {
 } from "./page-bridge";
 import { Supervisor, type SupervisorInfo, type SupervisorState } from "./reconnect";
 import { decodeSDP, encodeSDP } from "./signal";
+import { saveClaim, siteId } from "./site-id";
+import { sitePrefix } from "./sites";
 import { Tunnel } from "./tunnel";
 import { formatBytes } from "./ui/format";
 import { encode, type QRCode } from "./ui/qr";
@@ -304,7 +306,7 @@ async function makeOffer(): Promise<void> {
       .then(() => {
         tunnel = new Tunnel(ctrl, data);
         tunnel.onLost = () => onTunnelLost("closed");
-        announceTunnelReady();
+        linkToSite();
         status.step("tunnel", "done");
         sayKey("status.tunnelOpen", undefined, "ok");
         showConnected();
@@ -417,6 +419,7 @@ function onTunnelLost(state: string): void {
   }
 
   announceTunnelGone();
+  saveClaim(null);
   status.step("tunnel", "error");
   sayKey("status.tunnelClosed", { state }, "error");
   if (el.panelConnected) el.panelConnected.hidden = true;
@@ -446,13 +449,22 @@ function renderReconnectState(state: SupervisorState, info: SupervisorInfo): voi
   renderMetrics();
 }
 
+/**
+ * Registers the tunnel and points the link at the site: the scope root, or
+ * the site's own prefix while another site is open. Until the answer comes
+ * the link leads nowhere, rather than to that other site.
+ */
+function linkToSite(): void {
+  void announceTunnelReady().then((claim) => {
+    if (!el.linkSite) return;
+    el.linkSite.href = claim === "root" ? BASE_PATH : sitePrefix(BASE_PATH, siteId());
+  });
+}
+
 function showConnected(): void {
   if (el.panelIntro) el.panelIntro.hidden = true;
   if (el.panelManual) el.panelManual.hidden = true;
   if (el.panelConnected) el.panelConnected.hidden = false;
-  // The local site root lives at the scope root; this page sits under
-  // connect/.
-  if (el.linkSite) el.linkSite.href = BASE_PATH;
   // The share block only makes sense on the Nostr path: with no peer-id in
   // the URL there is nothing worth carrying to another device.
   const shareable = location.hash.trim().length > 1;
@@ -783,7 +795,7 @@ async function openNostrSession(): Promise<void> {
 
   tunnel = new Tunnel(session.ctrl, session.data);
   tunnel.onLost = () => onTunnelLost("closed");
-  announceTunnelReady();
+  linkToSite();
   status.step("tunnel", "done");
   sayKey("status.tunnelOpen", undefined, "ok");
   showConnected();
@@ -823,6 +835,10 @@ async function main(): Promise<void> {
     await connectViaNostr(target);
     return;
   }
+
+  // Manual signaling cannot pick up where it left off, so after a refresh
+  // this tab no longer has a site, and must not keep the root from others.
+  saveClaim(null);
 
   // No peer-id: "what is this" first, the manual signaling flow second.
   status.step("signal", "active");

@@ -49,7 +49,7 @@ describe("rewriteBaseStream", () => {
   });
 
   it("does not touch bytes outside ASCII", async () => {
-    const utf8 = Buffer.from("<title>Şu çığ</title>", "utf8").toString("latin1");
+    const utf8 = Buffer.from("<title>é✓ß</title>", "utf8").toString("latin1");
     const windows1254 = "<title>\xdeu \xe7\xfd\xf0</title>";
     for (const title of [utf8, windows1254]) {
       expect(await run([page(`${title}<base href="/">`)])).toBe(page(`${title}<base href="/p/">`));

@@ -32,6 +32,13 @@ export function inBase(path: string): string {
 export const SHELL_DIR = "_peerpages/";
 
 /**
+ * Where a site lives while another one holds the scope root:
+ * `_peerpages/s/<id>/` (src/sites.ts). Inside our own directory, so it can
+ * never hide a path of the root site.
+ */
+export const SITES_DIR = `${SHELL_DIR}s/`;
+
+/**
  * Path of the connect screen, i.e. the tunnel-owner page.
  *
  * NOT at the scope root: that root belongs to the local site. This way
@@ -55,5 +62,6 @@ export const CONNECT_PATH: string = `${BASE_PATH}${SHELL_DIR}connect/`;
 export function isAppShellPath(pathname: string, base: string = BASE_PATH): boolean {
   if (!pathname.startsWith(base)) return false;
   const rest = pathname.slice(base.length);
+  if (rest.startsWith(SITES_DIR)) return false;
   return rest === "sw.js" || `${rest}/` === SHELL_DIR || rest.startsWith(SHELL_DIR);
 }

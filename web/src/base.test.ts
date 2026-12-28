@@ -15,6 +15,8 @@ describe("isAppShellPath", () => {
         "_peerpages/assets/connect-abc123.js",
         // Phase 6: the shim must NOT go through the tunnel.
         WS_SHIM_FILE,
+        "_peerpages/s",
+        "_peerpages/style.css",
       ]) {
         expect(isAppShellPath(base + path, base), path).toBe(true);
       }
@@ -27,6 +29,13 @@ describe("isAppShellPath", () => {
      */
     it("it leaves the scope root and the site paths to the tunnel", () => {
       for (const path of ["", "index.html", "api/items", "style.css", "logo.png"]) {
+        expect(isAppShellPath(base + path, base), path).toBe(false);
+      }
+    });
+
+    // Sites that share the origin with another one live here.
+    it("it leaves the sites' own addresses to the tunnel", () => {
+      for (const path of ["_peerpages/s/", "_peerpages/s/0123456789abcdef/index.html"]) {
         expect(isAppShellPath(base + path, base), path).toBe(false);
       }
     });

@@ -154,7 +154,8 @@ These are real and measured, not hypothetical:
   client-side router insists on `/` and ignores `<base>` shows its "not found"
   page there; open that one first. A page that hides its referrer with a
   `<meta>` tag or a link attribute sends its root-absolute links to the first
-  site, and a web worker loaded from a root-absolute address belongs to it.
+  site, and a web worker loaded from a root-absolute address belongs to it. So
+  does a visitor who comes back from another website, such as a payment page.
 - **Root-absolute paths break on a project page.** On
   `user.github.io/PeerPages/`, a site asking for `/style.css` escapes the
   Service Worker's scope and 404s. A custom domain (or a user page at the

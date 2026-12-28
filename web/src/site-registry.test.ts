@@ -98,6 +98,16 @@ describe("SiteRegistry", () => {
     expect(await r.find("root")).toBeNull();
   });
 
+  // A busy tab, or a page from before the change, which does not say that it
+  // holds the root while it reconnects.
+  it("does not give away the root of a tab that is alive but silent", async () => {
+    const r = registry();
+    await connect(r, "a", A);
+    tab("a", A, null, false);
+    expect(await connect(r, "b", B)).toBe("prefix");
+    expect(await r.find(B)).toBe("b");
+  });
+
   it("keeps the original when a duplicated tab closes", async () => {
     const r = registry();
     await connect(r, "a", A);

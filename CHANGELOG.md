@@ -36,6 +36,8 @@ entries are kept per phase, which is how the project was built.
   connected took over the others' tabs. The first is served at the root as
   before, each further one under `_peerpages/s/<id>/`; shared links do not
   change.
+- A link printed by the agent always opens the connect screen. While another site
+  was open, it used to show that site instead.
 - For a site under such an address, root-absolute links, redirects and
   `<base href="/">` are made to stay on that site.
 - The sites are not isolated from each other: see the limits in the README.

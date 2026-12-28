@@ -29,7 +29,7 @@ import {
 } from "./page-bridge";
 import { Supervisor, type SupervisorInfo, type SupervisorState } from "./reconnect";
 import { decodeSDP, encodeSDP } from "./signal";
-import { saveClaim, siteId } from "./site-id";
+import { saveClaim, selectSite, siteId } from "./site-id";
 import { sitePrefix } from "./sites";
 import { Tunnel } from "./tunnel";
 import { formatBytes } from "./ui/format";
@@ -702,6 +702,15 @@ async function connectViaNostr(target: PeerTarget): Promise<void> {
   }
   if (el.retryBtn) el.retryBtn.disabled = true;
 
+  // The retry button reads the address again, so this can be another site.
+  if (
+    reconnectTarget &&
+    (reconnectTarget.pubkey !== target.pubkey || reconnectTarget.target !== target.target)
+  ) {
+    announceTunnelGone();
+    saveClaim(null);
+  }
+  selectSite(target.pubkey, target.target ?? "");
   reconnectTarget = target;
   reconnectRelays = relayOverride;
   if (!supervisor) {

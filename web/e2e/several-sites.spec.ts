@@ -106,6 +106,11 @@ async function expectTunnelOpen(owner: Page): Promise<void> {
   });
 }
 
+/** The address as the agent printed it, but through the test's relay. */
+function printed(visitorURL: string): string {
+  return visitorURL.replace("#", `?relay=${encodeURIComponent(relay.url)}#`);
+}
+
 /** Opens the site the way a visitor does. */
 async function openSite(context: BrowserContext, owner: Page): Promise<Page> {
   const [tab] = await Promise.all([context.waitForEvent("page"), owner.click("#link-site")]);
@@ -284,4 +289,49 @@ test("another website cannot post to a prefixed site", async ({ context }) => {
   } finally {
     evil.close();
   }
+});
+
+test("the printed link opens a second site", async ({ context }) => {
+  await openTunnel(context, agent.urls.default ?? "");
+
+  const owner = await context.newPage();
+  await owner.goto(printed(agent.urls.shop ?? ""));
+  await expectTunnelOpen(owner);
+  const tab = await openSite(context, owner);
+  await expect(title(tab)).toHaveText("SHOP");
+  expect(tab.url()).toMatch(PREFIX);
+});
+
+test("a connect tab reused for another link does not pass its address on", async ({ context }) => {
+  const { shopOwner, shopTab } = await openSiteAndShop(context);
+  const home = shopTab.url();
+
+  await shopOwner.goto(printed(secondAgent.visitorURL));
+  await expectTunnelOpen(shopOwner);
+  const tab = await openSite(context, shopOwner);
+  await expect(title(tab)).toHaveText("PeerPages test site");
+  expect(tab.url()).not.toBe(home);
+
+  expect(await shopTab.evaluate(() => fetch("/who").then((r) => r.status))).toBe(503);
+});
+
+test("a duplicated connect tab opens another site beside the first", async ({ context }) => {
+  const siteOwner = await openTunnel(context, agent.urls.default ?? "");
+  const siteTab = await openSite(context, siteOwner);
+
+  // What duplicating a tab does to its storage.
+  const stored = await siteOwner.evaluate(() => ({ ...sessionStorage }));
+  const copy = await context.newPage();
+  await copy.goto(CONNECT);
+  await copy.evaluate((entries) => {
+    for (const [k, v] of Object.entries(entries)) sessionStorage.setItem(k, String(v));
+  }, stored);
+  await copy.goto(printed(agent.urls.shop ?? ""));
+  await expectTunnelOpen(copy);
+
+  const shopTab = await openSite(context, copy);
+  await expect(title(shopTab)).toHaveText("SHOP");
+  expect(shopTab.url()).toMatch(PREFIX);
+  await siteTab.reload();
+  await expect(title(siteTab)).toHaveText("PeerPages test site");
 });

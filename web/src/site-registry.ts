@@ -70,7 +70,7 @@ export class SiteRegistry {
       const given =
         claim === "prefix" || (await this.#rootIsTaken(siteId)) ? "prefix" : ("root" as const);
       if (given === "root") {
-        // Whoever is still listed there did not answer.
+        // Whoever is still listed there is gone.
         for (const [id, entry] of this.#sites) {
           if (entry.claim === "root") this.#sites.delete(id);
         }
@@ -163,7 +163,13 @@ export class SiteRegistry {
 
   async #rootIsTaken(siteId: string): Promise<boolean> {
     const tabs = await this.#deps.probeAll();
-    return tabs.some((t) => t.claim === "root" && t.siteId !== siteId);
+    if (tabs.some((t) => t.claim === "root" && t.siteId !== siteId)) return true;
+    // A busy tab can miss the probe, and its visitors would find another
+    // site at their address. A closed one is not alive.
+    const holder = this.#lookup("root");
+    return (
+      holder !== undefined && holder[0] !== siteId && (await this.#deps.alive(holder[1].clientId))
+    );
   }
 
   #lookup(site: SiteKey): [string, Entry] | undefined {

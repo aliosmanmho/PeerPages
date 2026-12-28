@@ -75,6 +75,36 @@ describe.each(["/", "/PeerPages/"])("route with the scope %s", (scope) => {
     });
   });
 
+  // The agent prints this address. Without the exception, whichever site
+  // holds the root would answer it.
+  describe("a link the agent printed", () => {
+    const npub = `npub1${"q".repeat(58)}`;
+    const connect = `${scope}_peerpages/connect/`;
+
+    it("opens the connect screen", () => {
+      for (const hash of [`#${npub}`, `#${npub}/shop`, `#${npub}:a/b`]) {
+        expect(ask(scope + hash, { mode: "navigate" }), hash).toEqual({
+          kind: "redirect",
+          to: connect,
+        });
+      }
+      expect(ask(`${scope}?relay=x#${npub}`, { mode: "navigate" })).toEqual({
+        kind: "redirect",
+        to: `${connect}?relay=x`,
+      });
+      expect(ask(`${scope}#${npub}`, { mode: "navigate", referrer: at(`${prefix}page`) })).toEqual({
+        kind: "redirect",
+        to: connect,
+      });
+    });
+
+    it("leaves every other fragment to the site", () => {
+      for (const path of ["#top", "#npub1", `#${npub}q`, `page#${npub}`]) {
+        expect(ask(scope + path, { mode: "navigate" }).kind, path).toBe("root");
+      }
+    });
+  });
+
   it("does not trust the path of another origin", () => {
     expect(ask(scope, { mode: "navigate", referrer: `https://evil.example${prefix}` })).toEqual({
       kind: "root",

@@ -10,7 +10,10 @@
  * environment-specific types.
  */
 
-import { SITES_DIR } from "./base";
+import { connectPath, SITES_DIR } from "./base";
+
+/** A peer-id as the agent prints it, with a target or a secret after it. */
+const VISITOR_LINK = /^#npub1[02-9ac-hj-np-z]{58}(?=$|[/:])/;
 
 const SITE_ID = /^[0-9a-f]{16}$/;
 
@@ -52,6 +55,13 @@ export function route(req: RoutedRequest, scope: string): Route {
       return { kind: "redirect", to: sitePrefix(scope, id) + url.search };
     }
     return { kind: "site", id, path: `/${segments.join("/")}${url.search}` };
+  }
+
+  // A link to a shared site is the scope root plus a fragment. While another
+  // site holds the root, that site would answer it. The browser carries the
+  // fragment over the redirect, so the secret in it stays out of `to`.
+  if (navigation && rest === "" && VISITOR_LINK.test(url.hash)) {
+    return { kind: "redirect", to: connectPath(scope) + url.search };
   }
 
   // A navigation's client is the page being left, or nothing at all,

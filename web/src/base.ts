@@ -47,7 +47,12 @@ export const SITES_DIR = `${SHELL_DIR}s/`;
  *    that tab does not close the tunnel.
  * Decision and reasoning: BRIEF section 8.
  */
-export const CONNECT_PATH: string = `${BASE_PATH}${SHELL_DIR}connect/`;
+export const CONNECT_PATH: string = connectPath(BASE_PATH);
+
+/** The same for a scope known only at runtime (src/sw.ts). */
+export function connectPath(scope: string): string {
+  return `${scope}${SHELL_DIR}connect/`;
+}
 
 /**
  * Is this URL one of the app shell's own files?

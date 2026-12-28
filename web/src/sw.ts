@@ -15,7 +15,7 @@
  *    connect screen and subresources get a 503.
  */
 
-import { isAppShellPath, SHELL_DIR } from "./base";
+import { connectPath, isAppShellPath } from "./base";
 import { rewriteBaseStream } from "./base-href";
 import {
   type BridgeProbeReply,
@@ -173,7 +173,7 @@ function noTunnel(request: Request): Response {
   if (request.mode === "navigate") {
     // Back to the connect screen, which opens without the tunnel.
     return Response.redirect(
-      new URL(`${SCOPE_PATH}${SHELL_DIR}connect/`, self.location.origin).toString(),
+      new URL(connectPath(SCOPE_PATH), self.location.origin).toString(),
       302,
     );
   }

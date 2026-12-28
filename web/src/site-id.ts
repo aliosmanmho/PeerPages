@@ -9,8 +9,21 @@ import { validSiteId } from "./sites";
  * id (visitor-id.ts), which is a credential.
  */
 
-const ID_KEY = "peerpages:site";
-const CLAIM_KEY = "peerpages:claim";
+let site = "manual";
+
+/**
+ * Says which site this tab is for; the functions below then speak of it.
+ *
+ * Kept per agent and target, like the visitor id: a tab reused for another
+ * link, or a duplicate of one, would otherwise take the first site's address
+ * to the second.
+ */
+export function selectSite(pubkey: string, target: string): void {
+  site = `${pubkey}:${target}`;
+}
+
+const idKey = () => `peerpages:site:${site}`;
+const claimKey = () => `peerpages:claim:${site}`;
 
 /** For a tab whose storage is blocked or full. */
 const inMemory = new Map<string, string>();
@@ -19,17 +32,17 @@ const inMemory = new Map<string, string>();
 type GetStorage = () => Storage;
 
 export function siteId(storage: GetStorage = () => sessionStorage): string {
-  const stored = read(ID_KEY, storage);
+  const stored = read(idKey(), storage);
   if (stored !== null && validSiteId(stored)) return stored;
   const bytes = crypto.getRandomValues(new Uint8Array(8));
   const id = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-  write(ID_KEY, id, storage);
+  write(idKey(), id, storage);
   return id;
 }
 
 /** What the Service Worker gave this tab, or null if it holds nothing. */
 export function savedClaim(storage: GetStorage = () => sessionStorage): SiteClaim | null {
-  const claim = read(CLAIM_KEY, storage);
+  const claim = read(claimKey(), storage);
   return claim === "root" || claim === "prefix" ? claim : null;
 }
 
@@ -37,7 +50,7 @@ export function saveClaim(
   claim: SiteClaim | null,
   storage: GetStorage = () => sessionStorage,
 ): void {
-  write(CLAIM_KEY, claim, storage);
+  write(claimKey(), claim, storage);
 }
 
 function read(key: string, storage: GetStorage): string | null {

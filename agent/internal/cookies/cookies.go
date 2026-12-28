@@ -145,7 +145,7 @@ func newJar() http.CookieJar {
 func (j *targetJar) SetCookies(u *url.URL, cookies []*http.Cookie) {
 	own := make([]*http.Cookie, len(cookies))
 	for i, c := range cookies {
-		cp := *c
+		cp := *c //nolint:gosec // the site's own cookie, kept as it was set
 		cp.Domain = ""
 		own[i] = &cp
 	}
